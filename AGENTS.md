@@ -10,3 +10,7 @@
 - Antes de dar por terminada una release, comprobar los trabajos de validación, firma y publicación; descargar el APK y contrastar versión, certificado y SHA-256 con su archivo de suma y el digest de GitHub.
 - Autoría pública: Mosqueteroweb. La documentación privada y la atribución interna a herramientas o asistentes se conservan únicamente en `documentacion-local/`, excluida de Git.
 - Usar la autenticación normal de Git. No extraer ni reutilizar tokens de la URL remota para otras herramientas.
+
+## Arquitectura
+
+El archivo `arquitectura.json` de esta carpeta (local, fuera de Git) describe la arquitectura de la app: capas y módulos, archivos de entrada, comandos para compilar, probar y publicar, servicios externos y reglas del proyecto. Si existe, léelo antes de cambiar la estructura o de publicar, y respeta sus campos `reglas` y `reglas_globales`. Se genera desde el mapa global de arquitectura del autor: no lo edites aquí. La ruta del generador está en `CLAUDE.md`, también local.
