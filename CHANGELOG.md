@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2.2.19 — 4 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** «Ir» y «Cómo llegar con GPS» llevan a la gasolinera nueva aunque Google Maps ya estuviera guiando a otra; antes Maps ignoraba el segundo destino. Versión Android 2.2.19 / código 39. [Validación](revisiones/2.2.19/VALIDACION.md).
+
 ## 2.2.18 — 3 de noviembre de 2026
 
 **Autor público: Mosqueteroweb.** En pantallas anchas (interior de un plegable, tablets, horizontal) la lista y el mapa se ven a la vez, uno al lado del otro. Al plegar o desplegar el móvil ya no vuelve a buscar la ubicación ni a recargar la lista si acabas de usarla. Hallazgos G2 y G3 de la auditoría de UX en Galaxy Z Fold8. Versión Android 2.2.18 / código 38. [Validación](revisiones/2.2.18/VALIDACION.md).
