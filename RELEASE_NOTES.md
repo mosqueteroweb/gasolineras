@@ -1,10 +1,10 @@
-# Gass 2.2.19 — «Ir» cambia de gasolinera
+# Gass 2.2.20 — precios del Ministerio actualizados
 
-**Autor: Mosqueteroweb. Versión Android: 2.2.19 / 39.**
+**Autor: Mosqueteroweb. Versión Android: 2.2.20 / 40.**
 
-- **Cambiar de destino funciona**: si ya ibas a una gasolinera y pulsas «Ir» en otra, Google Maps cierra la ruta anterior y te lleva a la nueva.
-- Si usas otro navegador (Waze, OsmAnd…) todo sigue igual.
+- **Precios al día de nuevo**: actualizado el servicio oficial del Ministerio al nuevo dominio (`energia.serviciosmin.gob.es`), que sustituye al antiguo (`sedeaplicaciones.minetur.gob.es`, caído con error 503).
+- **Respaldo automático**: si el dominio principal falla temporalmente, la app intenta recuperar los precios desde la dirección alternativa sin perder los datos guardados.
 
-**Validación:** [VALIDACION.md](https://github.com/mosqueteroweb/gasolineras/blob/v2.2.19/revisiones/2.2.19/VALIDACION.md).
+**Validación:** [VALIDACION.md](https://github.com/mosqueteroweb/gasolineras/blob/v2.2.20/revisiones/2.2.20/VALIDACION.md).
 
-**Comprobación local:** pruebas unitarias correctas, lint sin errores y prueba en emulador con Google Maps. Se instala encima de la 2.2.18 conservando datos.
+**Comprobación local:** pruebas unitarias, pruebas del publicador, lint sin errores y compilación de release verificada, más contraste en directo contra el servicio oficial. Se instala encima de la 2.2.19 conservando datos.

@@ -1,6 +1,7 @@
 package com.gasolineras.app.data.api
 
 import com.google.gson.GsonBuilder
+import kotlinx.coroutines.CancellationException
 import okhttp3.OkHttpClient
 import okhttp3.ResponseBody
 import okio.Buffer
@@ -13,9 +14,36 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
+internal class FallbackFuelApiService(
+    private val services: List<FuelApiService>
+) : FuelApiService {
+    init {
+        require(services.isNotEmpty()) { "At least one FuelApiService is required" }
+    }
+
+    override suspend fun getAllStations(): FuelApiResponse {
+        var primaryError: Exception? = null
+        var emptyResponse: FuelApiResponse? = null
+        for (service in services) {
+            try {
+                val response = service.getAllStations()
+                if (!response.stations.isNullOrEmpty()) return response
+                if (emptyResponse == null) emptyResponse = response
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (primaryError == null) primaryError = e
+            }
+        }
+        emptyResponse?.let { return it }
+        throw primaryError!!
+    }
+}
+
 object ApiClient {
 
-    private const val BASE_URL = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/"
+    internal const val PRIMARY_BASE_URL = "https://energia.serviciosmin.gob.es/ServiciosRestCarburantes/"
+    internal const val FALLBACK_BASE_URL = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/"
 
     private val okHttpClient: OkHttpClient by lazy {
         val builder = OkHttpClient.Builder()
@@ -62,15 +90,20 @@ object ApiClient {
     private val gson = GsonBuilder()
         .create()
 
-    private val retrofit: Retrofit by lazy {
+    private fun createService(baseUrl: String): FuelApiService =
         Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(baseUrl)
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
-    }
+            .create(FuelApiService::class.java)
 
     val fuelApiService: FuelApiService by lazy {
-        retrofit.create(FuelApiService::class.java)
+        FallbackFuelApiService(
+            listOf(
+                createService(PRIMARY_BASE_URL),
+                createService(FALLBACK_BASE_URL)
+            )
+        )
     }
 }

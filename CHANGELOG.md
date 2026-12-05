@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2.2.20 — 5 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** Actualizada la dirección del servicio oficial de precios de carburantes del Ministerio al nuevo dominio `energia.serviciosmin.gob.es` (el dominio anterior `sedeaplicaciones.minetur.gob.es` devolvía error 503 y dejaba la lista sin refrescar), manteniendo respaldo automático. Versión Android 2.2.20 / código 40. [Validación](revisiones/2.2.20/VALIDACION.md).
+
 ## 2.2.19 — 4 de diciembre de 2026
 
 **Autor público: Mosqueteroweb.** «Ir» y «Cómo llegar con GPS» llevan a la gasolinera nueva aunque Google Maps ya estuviera guiando a otra; antes Maps ignoraba el segundo destino. Versión Android 2.2.19 / código 39. [Validación](revisiones/2.2.19/VALIDACION.md).
