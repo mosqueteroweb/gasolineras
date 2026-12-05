@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -81,6 +82,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +107,22 @@ import com.gasolineras.app.ui.components.StationCard
 import com.gasolineras.app.ui.components.StationDetailDialog
 import com.gasolineras.app.ui.map.StationMapView
 
+internal data class MapEmptyBannerState(
+    val dismissed: Boolean = false
+) {
+    fun shouldShow(visibleCount: Int, isLoading: Boolean): Boolean =
+        visibleCount == 0 && !isLoading && !dismissed
+
+    fun dismiss(): MapEmptyBannerState =
+        if (dismissed) this else copy(dismissed = true)
+
+    fun onVisibleCountChanged(visibleCount: Int): MapEmptyBannerState =
+        if (visibleCount > 0 && dismissed) copy(dismissed = false) else this
+
+    fun onContextChanged(): MapEmptyBannerState =
+        if (dismissed) copy(dismissed = false) else this
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -120,6 +138,20 @@ fun HomeScreen(
     var isSearchExpanded by remember { mutableStateOf(false) }
     var mapCenterTrigger by remember { mutableIntStateOf(0) }
     var mapVisibleCount by remember { mutableIntStateOf(0) }
+    var mapEmptyBannerDismissed by rememberSaveable { mutableStateOf(false) }
+    val mapEmptyBannerContext = listOf(
+        state.selectedFuels,
+        state.selectedRadiusKm,
+        state.onlyFavorites,
+        state.searchQuery,
+        state.errorMessage,
+        state.manualLocationName
+    )
+    var lastMapEmptyBannerContext by remember { mutableStateOf(mapEmptyBannerContext) }
+    if (lastMapEmptyBannerContext != mapEmptyBannerContext) {
+        lastMapEmptyBannerContext = mapEmptyBannerContext
+        mapEmptyBannerDismissed = MapEmptyBannerState(mapEmptyBannerDismissed).onContextChanged().dismissed
+    }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showMapLegend by remember { mutableStateOf(false) }
@@ -128,6 +160,7 @@ fun HomeScreen(
     var showMapInfo by remember { mutableStateOf(false) }
     var showAuthorship by remember { mutableStateOf(false) }
     val requestGpsCenter = {
+        mapEmptyBannerDismissed = MapEmptyBannerState(mapEmptyBannerDismissed).onContextChanged().dismissed
         mapCenterTrigger++
         viewModel.recenterLocation()
         if (!state.hasLocationPermission || !state.isLocationEnabled) onRequestLocationPermission()
@@ -427,7 +460,11 @@ fun HomeScreen(
                         minPricePerFuel = state.minPricePerFuel,
                         selectedRadiusKm = state.selectedRadiusKm,
                         onSelectStation = { viewModel.onSelectStation(it) },
-                        onVisibleCountChanged = { count -> mapVisibleCount = count },
+                        onVisibleCountChanged = { count ->
+                            mapVisibleCount = count
+                            mapEmptyBannerDismissed = MapEmptyBannerState(mapEmptyBannerDismissed)
+                                .onVisibleCountChanged(count).dismissed
+                        },
                         centerTrigger = mapCenterTrigger,
                         referenceName = state.manualLocationName,
                         comparisonFuel = state.comparisonFuel,
@@ -466,6 +503,8 @@ fun HomeScreen(
                                 IconButton(
                                     onClick = {
                                         mapCenter?.let { (lat, lon) ->
+                                            mapEmptyBannerDismissed = MapEmptyBannerState(mapEmptyBannerDismissed)
+                                                .onContextChanged().dismissed
                                             viewModel.useManualLocation(lat, lon, "Zona del mapa")
                                         }
                                     },
@@ -527,7 +566,7 @@ fun HomeScreen(
                     }
 
                     // Floating empty state banner in map mode (when current map viewport has no stations)
-                    if (mapVisibleCount == 0 && !state.isLoading) {
+                    if (MapEmptyBannerState(mapEmptyBannerDismissed).shouldShow(mapVisibleCount, state.isLoading)) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
@@ -535,23 +574,46 @@ fun HomeScreen(
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .padding(horizontal = 24.dp)
+                                .widthIn(max = 340.dp)
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(20.dp)
+                                modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 20.dp)
                             ) {
-                                Text(
-                                    text = when {
-                                        state.errorMessage != null -> state.errorMessage.orEmpty()
-                                        state.onlyFavorites -> "No hay favoritas que coincidan con los filtros en esta zona"
-                                        state.stations.isEmpty() -> "No hay gasolineras en un radio de ${state.selectedRadiusKm.toInt()} km"
-                                        else -> "No hay gasolineras en este encuadre"
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.Top,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = when {
+                                            state.errorMessage != null -> state.errorMessage.orEmpty()
+                                            state.onlyFavorites -> "No hay favoritas que coincidan con los filtros en esta zona"
+                                            state.stations.isEmpty() -> "No hay gasolineras en un radio de ${state.selectedRadiusKm.toInt()} km"
+                                            else -> "No hay gasolineras en este encuadre"
+                                        },
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Start,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(top = 12.dp, end = 4.dp)
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            mapEmptyBannerDismissed = MapEmptyBannerState(mapEmptyBannerDismissed)
+                                                .dismiss().dismissed
+                                        },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Cerrar aviso",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Button(
                                     onClick = {
@@ -562,7 +624,8 @@ fun HomeScreen(
                                             else -> viewModel.recenterLocation { mapCenterTrigger++ }
                                         }
                                     },
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.padding(end = 12.dp)
                                 ) {
                                     Text(
                                         text = when {

@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2.2.21 — 5 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** El aviso flotante del mapa («No hay gasolineras en este encuadre») ahora incluye un botón `✕` para cerrarlo sin tener que centrar el mapa en tu ubicación; permanece oculto mientras te desplazas por zonas vacías y solo reaparece si cambias filtros, radio, búsqueda o tras volver a ver gasolineras. Versión Android 2.2.21 / código 41. [Validación](revisiones/2.2.21/VALIDACION.md).
+
 ## 2.2.20 — 5 de diciembre de 2026
 
 **Autor público: Mosqueteroweb.** Actualizada la dirección del servicio oficial de precios de carburantes del Ministerio al nuevo dominio `energia.serviciosmin.gob.es` (el dominio anterior `sedeaplicaciones.minetur.gob.es` devolvía error 503 y dejaba la lista sin refrescar), manteniendo respaldo automático. Versión Android 2.2.20 / código 40. [Validación](revisiones/2.2.20/VALIDACION.md).
