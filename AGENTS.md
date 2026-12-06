@@ -14,3 +14,7 @@
 ## Arquitectura
 
 El archivo `arquitectura.json` de esta carpeta (local, fuera de Git) describe la arquitectura de la app: capas y módulos, archivos de entrada, comandos para compilar, probar y publicar, servicios externos y reglas del proyecto. Si existe, léelo antes de cambiar la estructura o de publicar, y respeta sus campos `reglas` y `reglas_globales`. Se genera desde el mapa global de arquitectura del autor: no lo edites aquí. La ruta del generador está en `CLAUDE.md`, también local.
+
+## Capturas del README
+
+El README muestra las capturas de `docs/capturas/` (1080×2400 reducidas con `sips -Z 1200`). Si cambia la interfaz, rehazlas en el emulador con el modo demo de la barra de estado y solo con datos inventados o públicos, nunca datos reales del usuario.

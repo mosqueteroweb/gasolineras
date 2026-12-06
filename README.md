@@ -6,6 +6,11 @@ Aplicación Android nativa para encontrar las gasolineras cercanas y sus último
 
 **Autor: Mosqueteroweb.** Licencia [GPLv3](LICENSE).
 
+<p align="center">
+  <img src="docs/capturas/1.png" width="200" alt="Lista de gasolineras">
+  <img src="docs/capturas/2.png" width="200" alt="Mapa de gasolineras">
+</p>
+
 ## Qué hace
 
 - **Precios oficiales** de todos los carburantes que publica el Ministerio: diésel, gasolina 95/98, GLP, GNC, GNL, biodiésel, AdBlue, HVO, hidrógeno…
