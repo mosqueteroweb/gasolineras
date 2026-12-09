@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2.3.1 — 9 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** Gass deja claro que es de gasolineras de España: el subtítulo de Ajustes lo indica y, si el punto de referencia está a más de 50 km de cualquier gasolinera española, la barra de estado, la lista vacía y el mapa avisan de que solo cubre España y dicen a qué distancia está la más cercana. Versión Android 2.3.1 / código 43. [Validación](revisiones/2.3.1/VALIDACION.md).
+
 ## 2.3.0 — 9 de diciembre de 2026
 
 **Autor público: Mosqueteroweb.** Gass, también en inglés. Arranca en el idioma del móvil (inglés si está en inglés, español en los demás casos) y se cambia desde el menú ⋮ con «🇬🇧 English» / «🇪🇸 Español»; en Android 13+ también desde el idioma por app del sistema. Precios y distancias usan el separador decimal de cada idioma. Versión Android 2.3.0 / código 42. [Validación](revisiones/2.3.0/VALIDACION.md).

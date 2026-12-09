@@ -424,7 +424,9 @@ class HomeViewModel @JvmOverloads constructor(
                         savedAtMillis = data.savedAtMillis,
                         officialDate = data.officialDate,
                         dataWarning = data.warningRes,
-                        errorMessage = null
+                        errorMessage = null,
+                        nearestStationMetersOutsideSpain = data.nearestStationMeters
+                            ?.takeIf { d -> d > OUTSIDE_SPAIN_METERS }
                 ) }
                     if (data.refreshRequired) fetchStations(forceRefresh = true)
                 },
@@ -476,4 +478,9 @@ class HomeViewModel @JvmOverloads constructor(
     fun getDefaultSortPreference() = preferencesManager.getDefaultSort()
 
     fun getDefaultRadiusPreference(): Double = preferencesManager.getDefaultRadiusKm()
+
+    private companion object {
+        /** Farther than this from every Spanish station, the user is told Gass only covers Spain. */
+        const val OUTSIDE_SPAIN_METERS = 50_000.0
+    }
 }

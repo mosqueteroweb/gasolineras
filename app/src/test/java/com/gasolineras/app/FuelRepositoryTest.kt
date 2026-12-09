@@ -115,6 +115,15 @@ class FuelRepositoryTest {
         assertTrue(FuelRepositoryImpl(api).near().isFailure)
     }
 
+    @Test fun nearestStationDistanceIgnoresFiltersToDetectBeingOutsideSpain() = runBlocking {
+        val repo = FuelRepositoryImpl(Api { response })
+        // Paris: no station within the radius, and the nearest Spanish one (Barcelona) is ~830 km away.
+        val paris = repo.near(48.8566, 2.3522, onlyFavorites = true).getOrThrow()
+        assertTrue(paris.stations.isEmpty())
+        assertTrue(paris.nearestStationMeters!! > 800_000.0)
+        assertEquals(0.0, repo.near().getOrThrow().nearestStationMeters!!, 0.01)
+    }
+
     @Test fun movingCitiesRecalculatesCachedDistancesAndBothViews() = runBlocking {
         val api = Api { response }
         val repo = FuelRepositoryImpl(api)

@@ -88,7 +88,8 @@ fun StationListContent(
             item("empty") {
                 Column(Modifier.padding(16.dp)) {
                     Text(stringResource(if (state.onlyFavorites) R.string.list_no_favourites_match else R.string.list_none_found))
-                    Text(stringResource(R.string.list_empty_hint))
+                    Text(stringResource(
+                        if (state.nearestStationMetersOutsideSpain != null) R.string.outside_spain_hint else R.string.list_empty_hint))
                     TextButton(onClick = { viewModel.cycleRadius() }) { Text(stringResource(R.string.list_change_radius)) }
                     if (state.onlyFavorites) TextButton(onClick = viewModel::onToggleOnlyFavorites) { Text(stringResource(R.string.list_show_all)) }
                 }

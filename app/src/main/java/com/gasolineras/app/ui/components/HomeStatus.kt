@@ -56,6 +56,15 @@ fun HomeStatus(
                         .padding(vertical = 4.dp)
                 )
             }
+            state.nearestStationMetersOutsideSpain?.takeIf { showLocationInfo }?.let { meters ->
+                Text(
+                    stringResource(R.string.outside_spain,
+                        com.gasolineras.app.domain.util.DistanceCalculator.formatDistance(meters)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(vertical = 2.dp).semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
             if (showPriceInfo && state.isLoading) {
                 Text(stringResource(R.string.status_loading_prices), style = MaterialTheme.typography.bodySmall)
             }

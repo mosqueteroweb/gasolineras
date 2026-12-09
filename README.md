@@ -4,6 +4,8 @@
 
 Aplicación Android nativa para encontrar las gasolineras cercanas y sus últimos precios oficiales. Usa los datos públicos del **Ministerio para la Transición Ecológica (MITECO)**: sin cuentas, sin publicidad, sin analítica y sin claves de pago.
 
+> 🇪🇸 **Solo gasolineras de España** (península, Baleares, Canarias, Ceuta y Melilla): son las que publica el Ministerio. Fuera de España, Gass avisa de a qué distancia está la más cercana.
+
 **Autor: Mosqueteroweb.** Licencia [GPLv3](LICENSE).
 
 <p align="center">

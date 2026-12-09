@@ -46,7 +46,9 @@ data class HomeUiState(
     val hasLocationPermission: Boolean = false,
     val onlyFavorites: Boolean = false,
     val favoriteIds: Set<String> = emptySet(),
-    val isMapView: Boolean = false
+    val isMapView: Boolean = false,
+    /** Set when the reference point is far from every Spanish station: Gass only covers Spain. */
+    val nearestStationMetersOutsideSpain: Double? = null
 ) {
     /**
      * Returns the list of selected fuels for which this station has the lowest price in the area.

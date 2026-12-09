@@ -604,6 +604,7 @@ fun HomeScreen(
                                         text = when {
                                             state.errorMessage != null -> stringResource(state.errorMessage!!)
                                             state.onlyFavorites -> stringResource(R.string.map_empty_favourites)
+                                            state.nearestStationMetersOutsideSpain != null -> stringResource(R.string.outside_spain_hint)
                                             state.stations.isEmpty() -> stringResource(R.string.map_empty_radius, state.selectedRadiusKm.toInt())
                                             else -> stringResource(R.string.map_empty_view)
                                         },

@@ -26,7 +26,9 @@ data class NearbyStationsResult(
     val savedAtMillis: Long = 0L,
     val officialDate: String? = null,
     @StringRes val warningRes: Int? = null,
-    val refreshRequired: Boolean = false
+    val refreshRequired: Boolean = false,
+    /** Distance to the nearest station in the whole dataset, ignoring filters (Gass only covers Spain). */
+    val nearestStationMeters: Double? = null
 )
 
 interface FuelRepository {
@@ -143,7 +145,7 @@ class FuelRepositoryImpl(
             val normalizedQuery = searchQuery.trim().lowercase()
 
             // 1. Calculate distance from user GPS & map favorite status
-            val processedStations = loaded.stations
+            val withDistance = loaded.stations
                 .map { station ->
                     val distance = DistanceCalculator.calculateDistanceMeters(
                         userLat, userLon,
@@ -154,6 +156,8 @@ class FuelRepositoryImpl(
                         isFavorite = favoriteIds.contains(station.id)
                     )
                 }
+            val nearestStationMeters = withDistance.minOfOrNull { it.distanceMeters ?: Double.MAX_VALUE }
+            val processedStations = withDistance
                 .filter { station ->
                     // Fuel availability check: must have ALL of the selected fuels (conjunction AND)
                     val hasSelectedFuel = if (selectedFuels.isEmpty()) {
@@ -239,7 +243,8 @@ class FuelRepositoryImpl(
                     savedAtMillis = loaded.savedAt,
                     officialDate = loaded.officialDate,
                     warningRes = loaded.warning,
-                    refreshRequired = loaded.refreshRequired
+                    refreshRequired = loaded.refreshRequired,
+                    nearestStationMeters = nearestStationMeters
                 )
             )
         } catch (e: CancellationException) {

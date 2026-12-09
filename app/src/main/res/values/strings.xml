@@ -156,7 +156,7 @@
     <string name="settings_sort_nearest">📍 Más\ncercana</string>
     <string name="settings_start_radius">Radio inicial de búsqueda (Modo lista):</string>
     <string name="settings_start_sort">Criterio de ordenación inicial:</string>
-    <string name="settings_subtitle">Personaliza carburantes y comportamiento</string>
+    <string name="settings_subtitle">Gasolineras de España · Personaliza carburantes y comportamiento</string>
     <string name="settings_theme">🎨 Tema de la aplicación</string>
     <string name="settings_theme_dark">🌙\nOscuro</string>
     <string name="settings_theme_light">☀️\nClaro</string>
@@ -184,4 +184,6 @@
     <string name="status_tap_for_position">%1$s Pulsa para obtener tu posición.</string>
     <string name="view_list">Ver lista</string>
     <string name="view_map">Ver mapa</string>
+    <string name="outside_spain">Gass solo tiene gasolineras de España. La más cercana está a %1$s.</string>
+    <string name="outside_spain_hint">Gass solo tiene gasolineras de España (península, Baleares, Canarias, Ceuta y Melilla).</string>
 </resources>

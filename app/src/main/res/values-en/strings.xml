@@ -155,7 +155,7 @@
     <string name="settings_sort_nearest">📍 Nearest</string>
     <string name="settings_start_radius">Starting search radius (list view):</string>
     <string name="settings_start_sort">Starting sort order:</string>
-    <string name="settings_subtitle">Customise fuels and behaviour</string>
+    <string name="settings_subtitle">Petrol stations in Spain · Customise fuels and behaviour</string>
     <string name="settings_theme">🎨 App theme</string>
     <string name="settings_theme_dark">🌙\nDark</string>
     <string name="settings_theme_light">☀️\nLight</string>
@@ -183,4 +183,6 @@
     <string name="status_tap_for_position">%1$s Tap to get your position.</string>
     <string name="view_list">Show list</string>
     <string name="view_map">Show map</string>
+    <string name="outside_spain">Gass only covers petrol stations in Spain. The nearest one is %1$s away.</string>
+    <string name="outside_spain_hint">Gass only covers petrol stations in Spain (mainland, Balearic and Canary Islands, Ceuta and Melilla).</string>
 </resources>
