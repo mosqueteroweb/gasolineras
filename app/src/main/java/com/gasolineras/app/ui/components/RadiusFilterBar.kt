@@ -1,5 +1,7 @@
 package com.gasolineras.app.ui.components
 
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +33,7 @@ fun RadiusFilterBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Radio:",
+            text = stringResource(R.string.radius_label),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),

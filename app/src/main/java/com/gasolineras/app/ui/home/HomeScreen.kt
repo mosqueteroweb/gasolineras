@@ -1,5 +1,10 @@
 package com.gasolineras.app.ui.home
 
+import com.gasolineras.app.ui.findActivity
+import androidx.compose.material.icons.filled.Translate
+import com.gasolineras.app.ui.AppLanguage
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material.icons.filled.LocationCity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -197,7 +202,7 @@ fun HomeScreen(
                                 onValueChange = { viewModel.onSearchQueryChanged(it) },
                                 placeholder = {
                                     Text(
-                                        "Buscar marca o localidad...",
+                                        stringResource(R.string.search_placeholder),
                                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
                                         fontSize = 15.sp
                                     )
@@ -241,7 +246,7 @@ fun HomeScreen(
                             }) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Cerrar búsqueda",
+                                    contentDescription = stringResource(R.string.search_close),
                                     tint = MaterialTheme.colorScheme.onPrimary
                                 )
                             }
@@ -253,7 +258,7 @@ fun HomeScreen(
                                 IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
                                     Icon(
                                         imageVector = Icons.Default.Clear,
-                                        contentDescription = "Limpiar texto",
+                                        contentDescription = stringResource(R.string.search_clear),
                                         tint = MaterialTheme.colorScheme.onPrimary
                                     )
                                 }
@@ -273,17 +278,18 @@ fun HomeScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (state.isMapView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.Map,
-                                        contentDescription = if (state.isMapView) "Ver lista" else "Ver mapa",
+                                        contentDescription = stringResource(if (state.isMapView) R.string.view_list else R.string.view_map),
                                         tint = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
 
                                 // 2. Selector de Radio (Botón cápsula con icono y texto claro "10km")
+                                val radiusDescription = stringResource(R.string.radius_a11y, state.selectedRadiusKm.toInt())
                                 Surface(
                                     onClick = {
                                         val nextRadius = viewModel.cycleRadius()
-                                        Toast.makeText(context, "Radio: ${nextRadius.toInt()} km", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, context.getString(R.string.radius_toast, nextRadius.toInt()), Toast.LENGTH_SHORT).show()
                                     },
                                     shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
@@ -292,7 +298,7 @@ fun HomeScreen(
                                         .padding(horizontal = 2.dp)
                                         .defaultMinSize(minHeight = 36.dp)
                                         // One announcement instead of the icon label followed by "10 km".
-                                        .semantics { contentDescription = "Radio de búsqueda: ${state.selectedRadiusKm.toInt()} km. Cambiar radio" }
+                                        .semantics { contentDescription = radiusDescription }
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -322,7 +328,7 @@ fun HomeScreen(
                                         viewModel.onToggleOnlyFavorites {
                                             Toast.makeText(
                                                 context,
-                                                "Aún no tienes gasolineras favoritas. Toca el corazón ❤️ en cualquier gasolinera para añadirla.",
+                                                context.getString(R.string.favourites_none),
                                                 Toast.LENGTH_LONG
                                             ).show()
                                         }
@@ -330,7 +336,7 @@ fun HomeScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (state.onlyFavorites) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                        contentDescription = if (state.onlyFavorites) "Ver todas" else "Ver solo favoritas",
+                                        contentDescription = stringResource(if (state.onlyFavorites) R.string.favourites_show_all else R.string.favourites_only),
                                         tint = if (state.onlyFavorites) Color(0xFFFF5252) else MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -341,7 +347,7 @@ fun HomeScreen(
                                     IconButton(onClick = { showOverflowMenu = true }) {
                                         Icon(
                                             imageVector = Icons.Default.MoreVert,
-                                            contentDescription = "Más opciones",
+                                            contentDescription = stringResource(R.string.menu_more),
                                             tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(24.dp)
                                         )
@@ -351,7 +357,7 @@ fun HomeScreen(
                                         onDismissRequest = { showOverflowMenu = false }
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text("Actualizar precios") },
+                                            text = { Text(stringResource(R.string.menu_refresh)) },
                                             leadingIcon = {
                                                 Icon(
                                                     imageVector = Icons.Default.Refresh,
@@ -365,7 +371,7 @@ fun HomeScreen(
                                             }
                                         )
                                         DropdownMenuItem(
-                                            text = { Text("Buscar gasolinera") },
+                                            text = { Text(stringResource(R.string.menu_search)) },
                                             leadingIcon = {
                                                 Icon(
                                                     imageVector = Icons.Default.Search,
@@ -378,12 +384,12 @@ fun HomeScreen(
                                             }
                                         )
                                         DropdownMenuItem(
-                                        text = { Text("Elegir municipio") },
+                                        text = { Text(stringResource(R.string.menu_choose_town)) },
                                         leadingIcon = { Icon(Icons.Default.LocationCity, contentDescription = null) },
                                         onClick = { showOverflowMenu = false; showLocalities = true; viewModel.loadLocalities() }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Usar mi ubicación GPS") },
+                                        text = { Text(stringResource(R.string.menu_use_gps)) },
                                         leadingIcon = { Icon(Icons.Default.MyLocation, contentDescription = null) },
                                         onClick = {
                                             showOverflowMenu = false
@@ -391,7 +397,7 @@ fun HomeScreen(
                                         }
                                     )
                                     DropdownMenuItem(
-                                            text = { Text("Ajustes y preferencias") },
+                                            text = { Text(stringResource(R.string.menu_settings)) },
                                             leadingIcon = {
                                                 Icon(
                                                     imageVector = Icons.Default.Settings,
@@ -403,14 +409,23 @@ fun HomeScreen(
                                                 showSettingsSheet = true
                                             }
                                         )
+                                        // Named in the other language, so it can be found by someone who cannot read this one.
                                         DropdownMenuItem(
-                                            text = { Text("Autoría") },
+                                            text = { Text(stringResource(R.string.menu_language)) },
+                                            leadingIcon = { Icon(Icons.Default.Translate, contentDescription = null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                context.findActivity()?.let(AppLanguage::toggle)
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.menu_authorship)) },
                                             leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                                             onClick = { showOverflowMenu = false; showAuthorship = true }
                                         )
                                         if (showsMap) {
                                             DropdownMenuItem(
-                                                text = { Text("Leyenda del mapa") },
+                                                text = { Text(stringResource(R.string.menu_legend)) },
                                                 leadingIcon = {
                                                     Icon(
                                                         imageVector = Icons.Default.Info,
@@ -479,6 +494,7 @@ fun HomeScreen(
                     }
 
                     // Keep the zone action below the fuel row, aligned with GLP.
+                    val searchHereLabel = stringResource(R.string.map_search_here)
                     Column(
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -505,12 +521,12 @@ fun HomeScreen(
                                         mapCenter?.let { (lat, lon) ->
                                             mapEmptyBannerDismissed = MapEmptyBannerState(mapEmptyBannerDismissed)
                                                 .onContextChanged().dismissed
-                                            viewModel.useManualLocation(lat, lon, "Zona del mapa")
+                                            viewModel.useManualLocation(lat, lon, context.getString(R.string.map_zone))
                                         }
                                     },
                                     enabled = mapCenter != null,
                                     modifier = Modifier.size(48.dp).semantics {
-                                        contentDescription = "Buscar en esta zona"
+                                        contentDescription = searchHereLabel
                                     }
                                 ) {
                                     Box(modifier = Modifier.size(32.dp)) {
@@ -560,7 +576,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.MyLocation,
-                            contentDescription = "Centrar en mi posición",
+                            contentDescription = stringResource(R.string.map_center_me),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -586,10 +602,10 @@ fun HomeScreen(
                                 ) {
                                     Text(
                                         text = when {
-                                            state.errorMessage != null -> state.errorMessage.orEmpty()
-                                            state.onlyFavorites -> "No hay favoritas que coincidan con los filtros en esta zona"
-                                            state.stations.isEmpty() -> "No hay gasolineras en un radio de ${state.selectedRadiusKm.toInt()} km"
-                                            else -> "No hay gasolineras en este encuadre"
+                                            state.errorMessage != null -> stringResource(state.errorMessage!!)
+                                            state.onlyFavorites -> stringResource(R.string.map_empty_favourites)
+                                            state.stations.isEmpty() -> stringResource(R.string.map_empty_radius, state.selectedRadiusKm.toInt())
+                                            else -> stringResource(R.string.map_empty_view)
                                         },
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
@@ -608,7 +624,7 @@ fun HomeScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
-                                            contentDescription = "Cerrar aviso",
+                                            contentDescription = stringResource(R.string.map_close_notice),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(20.dp)
                                         )
@@ -629,9 +645,9 @@ fun HomeScreen(
                                 ) {
                                     Text(
                                         text = when {
-                                            state.errorMessage != null -> "Reintentar"
-                                            state.stations.isEmpty() -> "Cambiar radio de búsqueda"
-                                            else -> "Centrar en mi ubicación"
+                                            state.errorMessage != null -> stringResource(R.string.action_retry)
+                                            state.stations.isEmpty() -> stringResource(R.string.map_change_radius)
+                                            else -> stringResource(R.string.map_center_location)
                                         },
                                         fontSize = 13.sp
                                     )
@@ -685,8 +701,8 @@ fun HomeScreen(
             },
             distanceOrigin = when {
                 state.manualLocationName != null -> state.manualLocationName!!
-                state.userLocation.isDefaultLocation -> "Madrid (referencia)"
-                else -> "tu ubicación"
+                state.userLocation.isDefaultLocation -> stringResource(R.string.detail_from_madrid)
+                else -> stringResource(R.string.detail_from_you)
             },
             preferredFuels = state.visibleFuels
         )

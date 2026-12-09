@@ -1,5 +1,6 @@
 package com.gasolineras.app
 
+import com.gasolineras.app.ui.AppLanguage
 import androidx.core.net.toUri
 import androidx.core.content.edit
 import android.Manifest
@@ -37,8 +38,13 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLanguage.applyNumberLocale(this)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {

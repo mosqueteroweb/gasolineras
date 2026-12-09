@@ -20,14 +20,17 @@ import org.junit.runner.RunWith
 class AuditAccessibilityTest {
     @get:Rule val compose = createComposeRule()
 
+    private fun name(fuel: FuelType) =
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.getString(fuel.nameRes)
+
     @Test fun fuelControlsExposeNamesAndSelection() {
         val selected = mutableStateOf(setOf(FuelType.GNC))
         compose.setContent {
             MaterialTheme { FuelTypeSelector(selected.value, { fuel -> selected.value = setOf(fuel) }, listOf(FuelType.GNC, FuelType.GNL)) }
         }
-        compose.onNodeWithContentDescription(FuelType.GNC.displayName).assertIsOn()
-        compose.onNodeWithContentDescription(FuelType.GNL.displayName).assertIsOff().performClick().assertIsOn()
-        compose.onNodeWithContentDescription(FuelType.GNC.displayName).assertIsOff()
+        compose.onNodeWithContentDescription(name(FuelType.GNC)).assertIsOn()
+        compose.onNodeWithContentDescription(name(FuelType.GNL)).assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithContentDescription(name(FuelType.GNC)).assertIsOff()
     }
 
     @Test fun settingsCloseAndSaveRemainAvailableAtTwoHundredPercent() {

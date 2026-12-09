@@ -1,5 +1,7 @@
 package com.gasolineras.app.ui.components
 
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,8 +42,13 @@ fun StationListContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(if (state.isLoading) "Buscando gasolineras…" else if (state.stations.size == 1) "1 encontrada" else "${state.stations.size} encontradas",
+                Text(if (state.isLoading) stringResource(R.string.list_searching) else if (state.stations.size == 1)
+                        stringResource(R.string.list_found_one) else stringResource(R.string.list_found_many, state.stations.size),
                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+                val comparisonFuel = stringResource(state.comparisonFuel.shortNameRes)
+                val sortDescription = if (state.selectedSort == SortOption.CHEAPEST)
+                    stringResource(R.string.sort_by_price_a11y, comparisonFuel)
+                else stringResource(R.string.sort_by_distance_a11y)
                 Surface(
                     onClick = viewModel::toggleSort,
                     shape = RoundedCornerShape(10.dp),
@@ -50,9 +57,7 @@ fun StationListContent(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.widthIn(max = 220.dp).heightIn(min = 48.dp)
                         .semantics {
-                            contentDescription = if (state.selectedSort == SortOption.CHEAPEST)
-                                "Ordenadas por precio de ${state.comparisonFuel.shortName}. Cambiar a cercanía"
-                            else "Ordenadas por cercanía. Cambiar a precio"
+                            contentDescription = sortDescription
                         }
                 ) {
                     Row(
@@ -62,7 +67,8 @@ fun StationListContent(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(17.dp))
                         Text(
-                            if (state.selectedSort == SortOption.CHEAPEST) "💶 Más barata · ${state.comparisonFuel.shortName}" else "📍 Más cercana",
+                            if (state.selectedSort == SortOption.CHEAPEST) stringResource(R.string.sort_cheapest, comparisonFuel)
+                            else stringResource(R.string.sort_nearest),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -74,17 +80,17 @@ fun StationListContent(
         } else if (state.errorMessage != null) {
             item("error") {
                 Column(Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                    Text(state.errorMessage)
-                    Button(onClick = { viewModel.onRefresh() }) { Text("Reintentar") }
+                    Text(stringResource(state.errorMessage))
+                    Button(onClick = { viewModel.onRefresh() }) { Text(stringResource(R.string.action_retry)) }
                 }
             }
         } else if (state.stations.isEmpty()) {
             item("empty") {
                 Column(Modifier.padding(16.dp)) {
-                    Text(if (state.onlyFavorites) "No hay favoritas que coincidan con estos filtros" else "No se encontraron gasolineras")
-                    Text("Prueba a ampliar el radio o cambiar los carburantes. Los seleccionados deben estar disponibles en la misma gasolinera.")
-                    TextButton(onClick = { viewModel.cycleRadius() }) { Text("Ampliar o cambiar radio") }
-                    if (state.onlyFavorites) TextButton(onClick = viewModel::onToggleOnlyFavorites) { Text("Ver todas las gasolineras") }
+                    Text(stringResource(if (state.onlyFavorites) R.string.list_no_favourites_match else R.string.list_none_found))
+                    Text(stringResource(R.string.list_empty_hint))
+                    TextButton(onClick = { viewModel.cycleRadius() }) { Text(stringResource(R.string.list_change_radius)) }
+                    if (state.onlyFavorites) TextButton(onClick = viewModel::onToggleOnlyFavorites) { Text(stringResource(R.string.list_show_all)) }
                 }
             }
         } else {

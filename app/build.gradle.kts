@@ -28,8 +28,8 @@ android {
         applicationId = "com.gasolineras.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 41
-        versionName = "2.2.21"
+        versionCode = 42
+        versionName = "2.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -86,6 +86,12 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    // Gass switches between Spanish and English itself, so a bundle must always carry both.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
     packaging {
         resources {

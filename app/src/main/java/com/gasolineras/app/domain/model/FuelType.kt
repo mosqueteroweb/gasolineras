@@ -1,80 +1,88 @@
 package com.gasolineras.app.domain.model
 
+import androidx.annotation.StringRes
+import com.gasolineras.app.R
+import com.gasolineras.app.domain.util.NumberLocale
+import java.util.Locale
+
 enum class FuelType(
     val code: String,
-    val displayName: String,
-    val shortName: String
+    @StringRes val nameRes: Int,
+    @StringRes val shortNameRes: Int
 ) {
     GASOLINA_95_E5(
         code = "Precio Gasolina 95 E5",
-        displayName = "Gasolina 95 E5",
-        shortName = "Gasolina 95"
+        nameRes = R.string.fuel_gasolina_95_e5,
+        shortNameRes = R.string.fuel_gasolina_95_e5_short
     ),
     GASOLEO_A(
         code = "Precio Gasoleo A",
-        displayName = "Diésel (Gasóleo A)",
-        shortName = "Diésel"
+        nameRes = R.string.fuel_gasoleo_a,
+        shortNameRes = R.string.fuel_gasoleo_a_short
     ),
     GASOLINA_98_E5(
         code = "Precio Gasolina 98 E5",
-        displayName = "Gasolina 98 E5",
-        shortName = "Gasolina 98"
+        nameRes = R.string.fuel_gasolina_98_e5,
+        shortNameRes = R.string.fuel_gasolina_98_e5_short
     ),
     GASOLEO_PREMIUM(
         code = "Precio Gasoleo Premium",
-        displayName = "Diésel Premium",
-        shortName = "Diésel+"
+        nameRes = R.string.fuel_gasoleo_premium,
+        shortNameRes = R.string.fuel_gasoleo_premium_short
     ),
     GLP(
         code = "Precio Gases licuados del petróleo",
-        displayName = "GLP (Autogas)",
-        shortName = "GLP"
+        nameRes = R.string.fuel_glp,
+        shortNameRes = R.string.fuel_glp_short
     ),
     GNC(
         code = "Precio Gas Natural Comprimido",
-        displayName = "GNC (Gas Comprimido)",
-        shortName = "GNC"
+        nameRes = R.string.fuel_gnc,
+        shortNameRes = R.string.fuel_gnc_short
     ),
     GNL(
         code = "Precio Gas Natural Licuado",
-        displayName = "GNL (Gas Licuado)",
-        shortName = "GNL"
+        nameRes = R.string.fuel_gnl,
+        shortNameRes = R.string.fuel_gnl_short
     ),
     BIODIESEL(
         code = "Precio Biodiesel",
-        displayName = "Biodiésel",
-        shortName = "Biodiésel"
+        nameRes = R.string.fuel_biodiesel,
+        shortNameRes = R.string.fuel_biodiesel_short
     ),
     GASOLEO_B(
         code = "Precio Gasoleo B",
-        displayName = "Gasóleo B (Agrícola)",
-        shortName = "Gasóleo B"
+        nameRes = R.string.fuel_gasoleo_b,
+        shortNameRes = R.string.fuel_gasoleo_b_short
     ),
     ADBLUE(
         code = "Precio Adblue",
-        displayName = "AdBlue",
-        shortName = "AdBlue"
+        nameRes = R.string.fuel_adblue,
+        shortNameRes = R.string.fuel_adblue_short
     ),
     DIESEL_RENOVABLE(
         code = "Precio Diésel Renovable",
-        displayName = "HVO / Diésel Renovable",
-        shortName = "HVO"
+        nameRes = R.string.fuel_diesel_renovable,
+        shortNameRes = R.string.fuel_diesel_renovable_short
     ),
     HIDROGENO(
         code = "Precio Hidrogeno",
-        displayName = "Hidrógeno (H2)",
-        shortName = "Hidrógeno"
+        nameRes = R.string.fuel_hidrogeno,
+        shortNameRes = R.string.fuel_hidrogeno_short
     );
 
     val unit: String
         get() = if (this in setOf(GNC, GNL, HIDROGENO)) "€/kg" else "€/L"
 
-    fun formatPrice(price: Double): String =
-        String.format(java.util.Locale("es", "ES"), "%.3f %s", price, unit)
+    val isPricedByKilo: Boolean
+        get() = unit == "€/kg"
 
-    /** What a screen reader should say: "1,769 euros por litro" rather than "1,769 euro barra L". */
-    fun spokenPrice(price: Double): String =
-        String.format(java.util.Locale("es", "ES"), "%.3f euros por %s", price, if (unit == "€/kg") "kilo" else "litro")
+    fun formatPrice(price: Double, locale: Locale = NumberLocale.current): String =
+        String.format(locale, "%.3f %s", price, unit)
+
+    /** Price as plain digits for screen readers, to be read with "euros por litro/kilo". */
+    fun spokenNumber(price: Double, locale: Locale = NumberLocale.current): String =
+        String.format(locale, "%.3f", price)
 
     companion object {
         val default = GASOLINA_95_E5

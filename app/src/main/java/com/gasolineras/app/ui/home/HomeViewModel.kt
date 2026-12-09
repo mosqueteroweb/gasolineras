@@ -1,5 +1,6 @@
 package com.gasolineras.app.ui.home
 
+import com.gasolineras.app.R
 import android.os.SystemClock
 import androidx.core.content.edit
 import android.app.Application
@@ -138,7 +139,7 @@ class HomeViewModel @JvmOverloads constructor(
         trackingJob = viewModelScope.launch {
             locationClient.observeLocations().catch { error ->
                 if (error is CancellationException) throw error
-                _uiState.update { it.copy(locationMessage = "No se puede seguir tu ubicación. Pulsa para reintentar.") }
+                _uiState.update { it.copy(locationMessage = R.string.location_tracking_failed) }
             }.collect { acceptLocation(it) }
         }
     }
@@ -173,7 +174,7 @@ class HomeViewModel @JvmOverloads constructor(
                 location
             } else {
                 _uiState.update { it.copy(locationMessage =
-                    "No se ha podido obtener tu ubicación. Se conserva la última posición disponible.") }
+                    R.string.location_unavailable) }
                 null
             }
         } finally {
@@ -262,7 +263,7 @@ class HomeViewModel @JvmOverloads constructor(
                 viewModelScope.launch {
                     delay(500)
                     com.gasolineras.app.ui.map.MapResources.clearCache(getApplication()) { cleared ->
-                        if (!cleared) _uiState.update { it.copy(dataWarning = "No se pudo borrar toda la caché del mapa.") }
+                        if (!cleared) _uiState.update { it.copy(dataWarning = R.string.map_cache_clear_failed) }
                     }
                 }
             }
@@ -280,8 +281,8 @@ class HomeViewModel @JvmOverloads constructor(
                         _uiState.update { it.copy(stations = emptyList(), mapStations = emptyList(),
                             savedAtMillis = 0L, officialDate = null, dataWarning = null,
                             minPricePerFuel = emptyMap(), isLoading = false, isRefreshing = false,
-                            errorMessage = "Precios borrados. Pulsa Reintentar para consultarlos de nuevo.") }
-                    }.onFailure { _uiState.update { it.copy(dataWarning = "No se pudieron borrar los precios guardados.") } }
+                            errorMessage = R.string.prices_cleared) }
+                    }.onFailure { _uiState.update { it.copy(dataWarning = R.string.prices_clear_failed) } }
                 }
             }
         }
@@ -422,7 +423,7 @@ class HomeViewModel @JvmOverloads constructor(
                         minPricePerFuel = data.minPricePerFuel,
                         savedAtMillis = data.savedAtMillis,
                         officialDate = data.officialDate,
-                        dataWarning = data.warningMessage,
+                        dataWarning = data.warningRes,
                         errorMessage = null
                 ) }
                     if (data.refreshRequired) fetchStations(forceRefresh = true)
@@ -430,7 +431,7 @@ class HomeViewModel @JvmOverloads constructor(
                 onFailure = { _ -> _uiState.update { it.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    errorMessage = "No se han podido consultar los precios. Comprueba tu conexión y vuelve a intentarlo."
+                    errorMessage = R.string.prices_load_failed
                 ) } }
             )
         }

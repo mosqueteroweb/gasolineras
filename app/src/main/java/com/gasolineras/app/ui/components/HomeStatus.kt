@@ -1,5 +1,7 @@
 package com.gasolineras.app.ui.components
 
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,19 +29,21 @@ fun HomeStatus(
     showPriceInfo: Boolean = true
 ) {
     val position = if (state.manualLocationName != null) {
-        "Referencia manual: ${state.manualLocationName}. No es tu posición GPS."
+        stringResource(R.string.status_manual_reference, state.manualLocationName)
     } else if (state.userLocation.isDefaultLocation) {
-        "Madrid como referencia; no es tu ubicación real."
+        stringResource(R.string.status_madrid_reference)
     } else {
-        "Última ubicación: ${SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "ES")).format(Date(state.userLocation.obtainedAtMillis))}."
+        stringResource(R.string.status_last_location,
+            SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "ES")).format(Date(state.userLocation.obtainedAtMillis)))
     }
     val locationText = when {
         state.manualLocationName != null -> position
-        !state.hasLocationPermission -> "Permiso de ubicación pendiente. $position Pulsa para activarlo."
-        !state.isLocationEnabled -> "Ubicación desactivada. $position Pulsa para activarla."
-        state.isLocating -> "Obteniendo tu ubicación… $position"
-        state.locationMessage != null -> "${state.locationMessage} $position Pulsa para reintentar."
-        state.userLocation.isDefaultLocation -> "$position Pulsa para obtener tu posición."
+        !state.hasLocationPermission -> stringResource(R.string.status_permission_pending, position)
+        !state.isLocationEnabled -> stringResource(R.string.status_location_off, position)
+        state.isLocating -> stringResource(R.string.status_locating, position)
+        state.locationMessage != null ->
+            stringResource(R.string.status_message_retry, stringResource(state.locationMessage), position)
+        state.userLocation.isDefaultLocation -> stringResource(R.string.status_tap_for_position, position)
         else -> position
     }
     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -53,24 +57,25 @@ fun HomeStatus(
                 )
             }
             if (showPriceInfo && state.isLoading) {
-                Text("Consultando precios del Ministerio…", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.status_loading_prices), style = MaterialTheme.typography.bodySmall)
             }
             if (showPriceInfo && state.savedAtMillis > 0L) {
                 val savedDate = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "ES"))
                     .format(Date(state.savedAtMillis))
                 Text(
-                    text = "Publicados por el Ministerio: ${state.officialDate?.takeIf { it.isNotBlank() } ?: "fecha no facilitada"} · Consultados: $savedDate",
+                    text = stringResource(R.string.status_prices_dates,
+                        state.officialDate?.takeIf { it.isNotBlank() } ?: stringResource(R.string.status_date_not_given), savedDate),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             if (showPriceInfo && com.gasolineras.app.domain.util.DataFreshness.isPublicationOld(state.officialDate)) {
-                Text("La publicación del Ministerio tiene más de 24 horas; una nueva consulta puede devolver los mismos precios.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.status_publication_old), style = MaterialTheme.typography.bodySmall)
             }
             state.dataWarning?.takeIf { showPriceInfo }?.let { warning ->
                 Row {
-                    Text(warning, style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(warning), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
-                    TextButton(onClick = onRetry, enabled = !state.isRefreshing) { Text("Reintentar") }
+                    TextButton(onClick = onRetry, enabled = !state.isRefreshing) { Text(stringResource(R.string.action_retry)) }
                 }
             }
         }

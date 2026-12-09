@@ -1,5 +1,6 @@
 package com.gasolineras.app.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import com.gasolineras.app.BuildConfig
 import com.gasolineras.app.R
@@ -118,8 +119,8 @@ fun SettingsBottomSheet(
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.95f).navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Ajustes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismissRequest) { Icon(Icons.Default.Close, contentDescription = "Cerrar") }
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismissRequest) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close)) }
             }
         Column(
             modifier = Modifier
@@ -128,17 +129,17 @@ fun SettingsBottomSheet(
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
         ) {
-            Text("Personaliza carburantes y comportamiento", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.settings_subtitle), style = MaterialTheme.typography.bodySmall)
             Spacer(modifier = Modifier.height(16.dp))
 
             // 1. Carburantes visibles en pantalla (máximo 3)
             Text(
-                text = "⛽ Carburantes en pantalla (Máximo 3)",
+                text = stringResource(R.string.settings_fuels_on_screen),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Selecciona hasta 3 carburantes para la pantalla principal (${tempVisibleFuels.size}/3 seleccionados):",
+                text = stringResource(R.string.settings_fuels_on_screen_hint, tempVisibleFuels.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
@@ -163,7 +164,7 @@ fun SettingsBottomSheet(
                                         tempDefaultSelectedFuels = setOf(nextList.first())
                                     }
                                 } else {
-                                    Toast.makeText(context, "Debes mantener al menos 1 carburante", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.settings_keep_one_fuel), Toast.LENGTH_SHORT).show()
                                 }
                             } else {
                                 if (tempVisibleFuels.size < 3) {
@@ -171,13 +172,13 @@ fun SettingsBottomSheet(
                                     tempVisibleFuels = nextList
                                     tempDefaultSelectedFuels = tempDefaultSelectedFuels + fuel
                                 } else {
-                                    Toast.makeText(context, "Máximo 3 carburantes en pantalla para asegurar la legibilidad", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.settings_max_three), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
                         label = {
                             Text(
-                                text = fuel.displayName,
+                                text = stringResource(fuel.nameRes),
                                 fontWeight = if (isChecked) FontWeight.Bold else FontWeight.Normal,
                                 fontSize = 12.sp
                             )
@@ -204,12 +205,12 @@ fun SettingsBottomSheet(
 
             // 2. Carburante(s) activos al abrir la app (máximo 3)
             Text(
-                text = "🎯 Carburante(s) marcados al iniciar",
+                text = stringResource(R.string.settings_fuels_at_start),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "De los elegidos arriba, ¿cuáles quieres que aparezcan marcados al abrir la app?",
+                text = stringResource(R.string.settings_fuels_at_start_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
@@ -228,7 +229,7 @@ fun SettingsBottomSheet(
                                 if (tempDefaultSelectedFuels.size > 1) {
                                     tempDefaultSelectedFuels = tempDefaultSelectedFuels - fuel
                                 } else {
-                                    Toast.makeText(context, "Debe quedar al menos 1 carburante marcado", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(R.string.settings_keep_one_selected), Toast.LENGTH_SHORT).show()
                                 }
                             } else {
                                 if (tempDefaultSelectedFuels.size < 3) {
@@ -238,7 +239,7 @@ fun SettingsBottomSheet(
                         },
                         label = {
                             Text(
-                                text = fuel.shortName,
+                                text = stringResource(fuel.shortNameRes),
                                 fontWeight = if (isChecked) FontWeight.Bold else FontWeight.Normal,
                                 maxLines = 1,
                                 softWrap = false
@@ -264,7 +265,7 @@ fun SettingsBottomSheet(
 
             // 3. Vista y Búsqueda por defecto
             Text(
-                text = "🗺️ Vista y Búsqueda",
+                text = stringResource(R.string.settings_view_search),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -290,7 +291,7 @@ fun SettingsBottomSheet(
                     Icon(Icons.AutoMirrored.Filled.ViewList, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Lista",
+                        text = stringResource(R.string.settings_view_list),
                         fontWeight = if (tempDefaultView == "LIST") FontWeight.Bold else FontWeight.Normal,
                         color = if (tempDefaultView == "LIST") MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
@@ -313,7 +314,7 @@ fun SettingsBottomSheet(
                     Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Mapa",
+                        text = stringResource(R.string.settings_view_map),
                         fontWeight = if (tempDefaultView == "MAP") FontWeight.Bold else FontWeight.Normal,
                         color = if (tempDefaultView == "MAP") MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
@@ -327,7 +328,7 @@ fun SettingsBottomSheet(
 
             // Radio inicial (Modo lista)
             Text(
-                text = "Radio inicial de búsqueda (Modo lista):",
+                text = stringResource(R.string.settings_start_radius),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -351,7 +352,7 @@ fun SettingsBottomSheet(
 
             // Ordenación inicial
             Text(
-                text = "Criterio de ordenación inicial:",
+                text = stringResource(R.string.settings_start_sort),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -372,7 +373,7 @@ fun SettingsBottomSheet(
                     )
                 ) {
                     Text(
-                        text = "💶 Más\nbarata",
+                        text = stringResource(R.string.settings_sort_cheapest),
                         fontWeight = if (tempDefaultSort == SortOption.CHEAPEST) FontWeight.Bold else FontWeight.Normal,
                         color = if (tempDefaultSort == SortOption.CHEAPEST) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
@@ -394,7 +395,7 @@ fun SettingsBottomSheet(
                     )
                 ) {
                     Text(
-                        text = "📍 Más\ncercana",
+                        text = stringResource(R.string.settings_sort_nearest),
                         fontWeight = if (tempDefaultSort == SortOption.NEAREST) FontWeight.Bold else FontWeight.Normal,
                         color = if (tempDefaultSort == SortOption.NEAREST) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
@@ -411,7 +412,7 @@ fun SettingsBottomSheet(
 
             // 4. Tema de la aplicación
             Text(
-                text = "🎨 Tema de la aplicación",
+                text = stringResource(R.string.settings_theme),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -420,7 +421,7 @@ fun SettingsBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("SYSTEM" to "⚙️\nSistema", "LIGHT" to "☀️\nClaro", "DARK" to "🌙\nOscuro").forEach { (mode, label) ->
+                listOf("SYSTEM" to stringResource(R.string.settings_theme_system), "LIGHT" to stringResource(R.string.settings_theme_light), "DARK" to stringResource(R.string.settings_theme_dark)).forEach { (mode, label) ->
                     val isSelected = tempThemeMode == mode
                     FilterChip(
                         selected = isSelected,
@@ -437,7 +438,7 @@ fun SettingsBottomSheet(
 
             // 5. Mantenimiento y Caché
             Text(
-                text = "ℹ️ Mantenimiento y Datos",
+                text = stringResource(R.string.settings_data),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -452,20 +453,20 @@ fun SettingsBottomSheet(
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                SettingsChoiceLabel("Actualizar precios\ndel Ministerio")
+                SettingsChoiceLabel(stringResource(R.string.settings_refresh_prices))
             }
 
             Text(
-                text = "Se conserva la última consulta válida para usarla sin conexión. La recarga solo la sustituye si termina correctamente.",
+                text = stringResource(R.string.settings_offline_note),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            Text("Privacidad: la última posición caduca a las 24 horas y se descarta al volver a abrir la app. El Ministerio recibe una consulta nacional sin tus coordenadas. OpenStreetMap recibe las zonas del mapa; al abrir navegación se envía el destino a la aplicación elegida.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
+            Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Recordar última ubicación (24 h)", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.settings_remember_location), modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = rememberLocation, onCheckedChange = { onClearData("remember") })
             }
-            listOf("location" to "Borrar última ubicación guardada", "favorites" to "Borrar favoritas", "prices" to "Borrar precios guardados", "map" to "Borrar caché del mapa").forEach { (kind, label) ->
+            listOf("location" to stringResource(R.string.settings_clear_location), "favorites" to stringResource(R.string.settings_clear_favourites), "prices" to stringResource(R.string.settings_clear_prices), "map" to stringResource(R.string.settings_clear_map)).forEach { (kind, label) ->
                 OutlinedButton(onClick = { onClearData(kind) }, modifier = Modifier.fillMaxWidth().height(choiceHeight)) { SettingsChoiceLabel(label) }
             }
             Spacer(modifier = Modifier.height(24.dp))
@@ -474,8 +475,8 @@ fun SettingsBottomSheet(
             val dirty = tempVisibleFuels != visibleFuels || tempDefaultSelectedFuels != defaultSelectedFuels ||
                 tempDefaultView != defaultView || tempDefaultRadius != defaultRadiusKm ||
                 tempDefaultSort != defaultSort || tempThemeMode != themeMode
-            Text(if (dirty) "Cambios sin guardar" else "Sin cambios pendientes", modifier = Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onDismissRequest, modifier = Modifier.fillMaxWidth()) { Text("Cancelar y cerrar") }
+            Text(stringResource(if (dirty) R.string.settings_unsaved else R.string.settings_no_changes), modifier = Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onDismissRequest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_cancel)) }
             // Botón Guardar
             Button(
                 onClick = {
@@ -487,7 +488,7 @@ fun SettingsBottomSheet(
                         tempDefaultSort,
                         tempThemeMode
                     )
-                    Toast.makeText(context, "Preferencias guardadas correctamente", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.settings_saved), Toast.LENGTH_SHORT).show()
                     onDismissRequest()
                 },
                 shape = RoundedCornerShape(12.dp),
@@ -495,7 +496,7 @@ fun SettingsBottomSheet(
                     .fillMaxWidth().padding(horizontal = 20.dp)
                     .height(choiceHeight)
             ) {
-                Text("Guardar preferencias", fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.settings_save), fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, textAlign = TextAlign.Center)
             }
 
             Spacer(modifier = Modifier.height(12.dp))

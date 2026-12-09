@@ -1,5 +1,6 @@
 package com.gasolineras.app.ui.home
 
+import androidx.annotation.StringRes
 import com.gasolineras.app.data.location.UserLocation
 import com.gasolineras.app.domain.model.FuelType
 import com.gasolineras.app.domain.model.GasStation
@@ -8,12 +9,12 @@ import com.gasolineras.app.domain.model.SortOption
 data class HomeUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
-    val errorMessage: String? = null,
-    val dataWarning: String? = null,
+    @StringRes val errorMessage: Int? = null,
+    @StringRes val dataWarning: Int? = null,
     val savedAtMillis: Long = 0L,
     val officialDate: String? = null,
     val isLocating: Boolean = false,
-    val locationMessage: String? = null,
+    @StringRes val locationMessage: Int? = null,
     val isLocationEnabled: Boolean = true,
     val stations: List<GasStation> = emptyList(),
     val mapStations: List<GasStation> = emptyList(),

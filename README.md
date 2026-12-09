@@ -21,6 +21,7 @@ Aplicación Android nativa para encontrar las gasolineras cercanas y sus último
 - **Búsqueda por zona**: explora el mapa y busca alrededor del punto elegido.
 - **Funciona sin conexión** con la última consulta válida, indicando la fecha oficial y la de guardado.
 - **Cómo llegar**: abre la gasolinera en la app de mapas o navegación del móvil.
+- **Español e inglés**: arranca en el idioma del móvil y se cambia con la bandera del menú ⋮.
 - **Privacidad**: la ubicación solo se usa en primer plano y en el propio dispositivo. Los datos de la app no se incluyen en copias de seguridad ni en transferencias a otro móvil.
 
 ## Instalación

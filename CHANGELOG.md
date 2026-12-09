@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2.3.0 — 9 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** Gass, también en inglés. Arranca en el idioma del móvil (inglés si está en inglés, español en los demás casos) y se cambia desde el menú ⋮ con «🇬🇧 English» / «🇪🇸 Español»; en Android 13+ también desde el idioma por app del sistema. Precios y distancias usan el separador decimal de cada idioma. Versión Android 2.3.0 / código 42. [Validación](revisiones/2.3.0/VALIDACION.md).
+
 ## 2.2.21 — 5 de diciembre de 2026
 
 **Autor público: Mosqueteroweb.** El aviso flotante del mapa («No hay gasolineras en este encuadre») ahora incluye un botón `✕` para cerrarlo sin tener que centrar el mapa en tu ubicación; permanece oculto mientras te desplazas por zonas vacías y solo reaparece si cambias filtros, radio, búsqueda o tras volver a ver gasolineras. Versión Android 2.2.21 / código 41. [Validación](revisiones/2.2.21/VALIDACION.md).

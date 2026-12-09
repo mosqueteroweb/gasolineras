@@ -1,5 +1,7 @@
 package com.gasolineras.app.ui.components
 
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import com.gasolineras.app.ui.theme.priceColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -56,7 +58,7 @@ fun StationDetailDialog(
     onDismiss: () -> Unit,
     onNavigate: () -> Unit,
     onToggleFavorite: () -> Unit,
-    distanceOrigin: String = "el punto de referencia",
+    distanceOrigin: String? = null,
     preferredFuels: List<FuelType> = emptyList()
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -117,7 +119,7 @@ fun StationDetailDialog(
                 ) {
                     Icon(
                         imageVector = if (station.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = if (station.isFavorite) "Quitar ${station.cleanBrand} de favoritas" else "Añadir ${station.cleanBrand} a favoritas",
+                        contentDescription = stringResource(if (station.isFavorite) R.string.favourite_remove else R.string.favourite_add, station.cleanBrand),
                         tint = if (station.isFavorite) Color(0xFFE53935) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.size(26.dp)
                     )
@@ -138,7 +140,8 @@ fun StationDetailDialog(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (station.postalCode.isBlank()) station.displayAddress else "${station.displayAddress}, CP ${station.postalCode}",
+                    text = if (station.postalCode.isBlank()) station.displayAddress
+                        else stringResource(R.string.detail_address_postcode, station.displayAddress, station.postalCode),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -155,7 +158,7 @@ fun StationDetailDialog(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = station.schedule,
+                    text = scheduleText(station.schedule),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -172,7 +175,8 @@ fun StationDetailDialog(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "A ${station.formattedDistance} en línea recta desde $distanceOrigin",
+                    text = stringResource(R.string.detail_distance, station.formattedDistance,
+                        distanceOrigin ?: stringResource(R.string.detail_reference_point)),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -194,13 +198,13 @@ fun StationDetailDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "🟢 Estación con GLP / Autogas",
+                                text = stringResource(R.string.detail_has_glp),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = glp.label
                             )
                             Text(
-                                text = "Surtidor para vehículos bifuel / GLP",
+                                text = stringResource(R.string.detail_glp_pump),
                                 fontSize = 11.sp,
                                 color = glp.label.copy(alpha = 0.85f)
                             )
@@ -220,7 +224,7 @@ fun StationDetailDialog(
 
             // Prices Title
             Text(
-                text = "Carburantes disponibles",
+                text = stringResource(R.string.detail_fuels),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -230,7 +234,7 @@ fun StationDetailDialog(
             // Prices list
             if (station.prices.isEmpty()) {
                 Text(
-                    text = "No hay información de precios disponible en este momento.",
+                    text = stringResource(R.string.detail_no_prices),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -252,11 +256,13 @@ fun StationDetailDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val fuelName = stringResource(fuelType.nameRes)
+                            val spoken = "$fuelName: " + spokenPrice(fuelType, price)
                             Text(
-                                text = fuelType.displayName,
+                                text = fuelName,
                                 // Read as one item: "Gasolina 95 E5: 1,619 euros por litro".
                                 modifier = Modifier.weight(1f).clearAndSetSemantics {
-                                    contentDescription = "${fuelType.displayName}: ${fuelType.spokenPrice(price)}"
+                                    contentDescription = spoken
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
@@ -292,7 +298,7 @@ fun StationDetailDialog(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Cómo llegar con GPS",
+                    text = stringResource(R.string.detail_directions_gps),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

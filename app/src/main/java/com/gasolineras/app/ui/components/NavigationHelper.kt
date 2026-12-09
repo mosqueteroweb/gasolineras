@@ -1,5 +1,6 @@
 package com.gasolineras.app.ui.components
 
+import com.gasolineras.app.R
 import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -52,7 +53,7 @@ object NavigationHelper {
                 // Try the next way of opening directions.
             }
         }
-        Toast.makeText(context, "No se encontró ninguna aplicación de mapas.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.no_maps_app), Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -89,7 +90,7 @@ object NavigationHelper {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, "No hay ningún navegador para abrir el enlace.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.no_browser), Toast.LENGTH_SHORT).show()
         }
     }
 }

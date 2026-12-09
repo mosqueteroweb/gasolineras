@@ -1,5 +1,7 @@
 package com.gasolineras.app.ui.map
 
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,7 +89,7 @@ fun StationMapView(
         MapResources.initialize(context)
         MapView(context).apply {
             onCreate(null)
-            contentDescription = "Mapa de gasolineras. La misma información está disponible en Ver lista."
+            contentDescription = context.getString(R.string.map_a11y)
             setMaximumFps(30)
             var downX = 0f
             var downY = 0f
@@ -191,7 +193,7 @@ fun StationMapView(
             .fillColor(Color.rgb(33,150,243)).alpha(0.12f).strokeColor(Color.rgb(25,118,210)))
         val factory = IconFactory.getInstance(context)
         ready.addMarker(MarkerOptions().position(LatLng(userLocation.latitude, userLocation.longitude))
-            .title(referenceName?.let { "Referencia: $it" } ?: "Última posición GPS")
+            .title(referenceName?.let { context.getString(R.string.map_reference, it) } ?: context.getString(R.string.map_last_gps))
             .icon(factory.fromBitmap((MapMarkerHelper.createUserLocationMarker(context) as BitmapDrawable).bitmap)))
         val nearest = displayed.minByOrNull { it.distanceMeters ?: Double.MAX_VALUE }?.id
         // Only three shared bitmap icons per redraw, rather than one allocation per station.
@@ -202,13 +204,14 @@ fun StationMapView(
             val cheapest = selectedFuels.any { fuel -> station.prices[fuel]?.let { it <= (minPricePerFuel[fuel] ?: -1.0) } == true }
             val icon = if (cheapest) icons[0] else if (station.id == nearest) icons[1] else icons[2]
             val marker = ready.addMarker(MarkerOptions().position(LatLng(station.latitude, station.longitude))
-                .title(station.cleanBrand).snippet(selectedFuels.mapNotNull { fuel -> station.prices[fuel]?.let { "${fuel.shortName}: ${fuel.formatPrice(it)}" } }.joinToString(" · "))
+                .title(station.cleanBrand).snippet(selectedFuels.mapNotNull { fuel -> station.prices[fuel]?.let { "${context.getString(fuel.shortNameRes)}: ${fuel.formatPrice(it)}" } }.joinToString(" · "))
                 .icon(icon))
             selectedStationByMarker[marker.id] = station
         }
     }
+    val mapDescription = stringResource(R.string.map_a11y)
     androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
-        AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = "Mapa de gasolineras. La misma información está disponible en Ver lista." })
-        if (mapError) androidx.compose.material3.Text("No se pudo cargar el mapa. Puedes consultar las gasolineras en Ver lista.")
+        AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics { contentDescription = mapDescription })
+        if (mapError) androidx.compose.material3.Text(stringResource(R.string.map_load_failed))
     }
 }

@@ -1,5 +1,7 @@
 package com.gasolineras.app.ui.components
 
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,7 +68,7 @@ fun MapLegendCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Leyenda del mapa",
+                        text = stringResource(R.string.legend_title),
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurface
@@ -78,7 +80,7 @@ fun MapLegendCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Cerrar leyenda",
+                        contentDescription = stringResource(R.string.legend_close),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
@@ -102,8 +104,8 @@ fun MapLegendCard(
                         }
                     }
                 },
-                title = "Más barata",
-                description = "Precio mínimo en la zona seleccionada"
+                title = stringResource(R.string.legend_cheapest),
+                description = stringResource(R.string.legend_cheapest_desc)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -121,8 +123,8 @@ fun MapLegendCard(
                         }
                     }
                 },
-                title = "Más cercana",
-                description = "La más próxima a tu ubicación GPS"
+                title = stringResource(R.string.legend_nearest),
+                description = stringResource(R.string.legend_nearest_desc)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -145,8 +147,8 @@ fun MapLegendCard(
                         }
                     }
                 },
-                title = "Con GLP (Autogás)",
-                description = "Dispone de Autogás GLP para repostar"
+                title = stringResource(R.string.legend_glp),
+                description = stringResource(R.string.legend_glp_desc)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -169,8 +171,8 @@ fun MapLegendCard(
                         }
                     }
                 },
-                title = "Estándar",
-                description = "Con los carburantes seleccionados"
+                title = stringResource(R.string.legend_standard),
+                description = stringResource(R.string.legend_standard_desc)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -201,8 +203,8 @@ fun MapLegendCard(
                         }
                     }
                 },
-                title = "Tu ubicación",
-                description = "Referencia de búsqueda; fecha y origen en Información"
+                title = stringResource(R.string.legend_you),
+                description = stringResource(R.string.legend_you_desc)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -218,8 +220,8 @@ fun MapLegendCard(
                             .border(1.5.dp, Color(0xFF1976D2), CircleShape)
                     )
                 },
-                title = "Radio activo (${radiusKm.toInt()} km)",
-                description = "Límite de distancia de búsqueda"
+                title = stringResource(R.string.legend_radius, radiusKm.toInt()),
+                description = stringResource(R.string.legend_radius_desc)
             )
         }
     }

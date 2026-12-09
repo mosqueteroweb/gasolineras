@@ -1,5 +1,7 @@
 package com.gasolineras.app.data.repository
 
+import com.gasolineras.app.R
+import androidx.annotation.StringRes
 import com.gasolineras.app.data.api.ApiClient
 import com.gasolineras.app.data.local.StationCache
 import com.gasolineras.app.data.api.FuelApiService
@@ -23,7 +25,7 @@ data class NearbyStationsResult(
     val totalCountInRadius: Int,
     val savedAtMillis: Long = 0L,
     val officialDate: String? = null,
-    val warningMessage: String? = null,
+    @StringRes val warningRes: Int? = null,
     val refreshRequired: Boolean = false
 )
 
@@ -56,7 +58,7 @@ class FuelRepositoryImpl(
     private var officialDate: String? = null
     private var cacheRead = false
     private var lastAttempt: Long? = null
-    private var warningMessage: String? = null
+    @StringRes private var warningRes: Int? = null
     private val cacheDurationMillis = 30 * 60 * 1000L
 
     override suspend fun clearCache() = withContext(Dispatchers.IO) {
@@ -65,14 +67,14 @@ class FuelRepositoryImpl(
             cachedStations = emptyList()
             lastFetchTimestamp = 0L
             officialDate = null
-            warningMessage = null
+            warningRes = null
             lastAttempt = null
         }
     }
 
     private data class LoadedStations(
         val stations: List<GasStation>, val savedAt: Long,
-        val officialDate: String?, val warning: String?, val refreshRequired: Boolean = false
+        val officialDate: String?, @StringRes val warning: Int?, val refreshRequired: Boolean = false
     )
 
     private suspend fun loadStations(forceRefresh: Boolean): LoadedStations = cacheMutex.withLock {
@@ -94,7 +96,7 @@ class FuelRepositoryImpl(
         if (restoredFromDisk && stale && !forceRefresh) {
             // Render saved prices immediately, even if the next network request times out.
             return@withLock LoadedStations(cachedStations, lastFetchTimestamp, officialDate,
-                "Se muestran datos guardados mientras se intenta actualizar los precios.", refreshRequired = true)
+                R.string.prices_showing_saved_while_updating, refreshRequired = true)
         }
         val retryAllowed = lastAttempt?.let { currentTime - it >= 30_000L } ?: true
         if (forceRefresh || cachedStations.isEmpty() || (stale && retryAllowed)) {
@@ -110,16 +112,16 @@ class FuelRepositoryImpl(
                 cachedStations = stations
                 lastFetchTimestamp = currentTime
                 officialDate = response.date
-                warningMessage = if (persisted) null else
-                    "Precios actualizados, pero no se han podido guardar para usarlos sin conexión."
+                warningRes = if (persisted) null else
+                    R.string.prices_updated_not_saved
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (cachedStations.isEmpty()) throw e
-                warningMessage = "No se han podido actualizar los precios. Se muestran datos guardados."
+                warningRes = R.string.prices_update_failed_showing_saved
             }
         }
-        LoadedStations(cachedStations, lastFetchTimestamp, officialDate, warningMessage)
+        LoadedStations(cachedStations, lastFetchTimestamp, officialDate, warningRes)
     }
 
     override suspend fun getNearbyStations(
@@ -236,7 +238,7 @@ class FuelRepositoryImpl(
                     totalCountInRadius = sortedStations.size,
                     savedAtMillis = loaded.savedAt,
                     officialDate = loaded.officialDate,
-                    warningMessage = loaded.warning,
+                    warningRes = loaded.warning,
                     refreshRequired = loaded.refreshRequired
                 )
             )

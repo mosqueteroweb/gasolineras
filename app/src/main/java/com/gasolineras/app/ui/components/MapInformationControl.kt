@@ -1,5 +1,7 @@
 package com.gasolineras.app.ui.components
 
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,13 +73,14 @@ fun MapInformationControl(
             currentOnExpandedChange.value(false)
         }
     }
+    val paneLabel = stringResource(R.string.info_pane)
     Box(modifier) {
         if (expanded) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 shadowElevation = 6.dp,
-                modifier = Modifier.semantics { paneTitle = "Información de ubicación y precios" }.align(Alignment.BottomEnd)
+                modifier = Modifier.semantics { paneTitle = paneLabel }.align(Alignment.BottomEnd)
                     .padding(start = 16.dp, end = 16.dp, bottom = 80.dp)
                     .widthIn(max = 360.dp)
                     .heightIn(max = 300.dp)
@@ -87,15 +90,15 @@ fun MapInformationControl(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp)
                     ) {
-                        Text("Información", style = MaterialTheme.typography.titleSmall,
+                        Text(stringResource(R.string.info_title), style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.weight(1f))
                         IconButton(onClick = { onExpandedChange(false) }, modifier = Modifier.focusRequester(closeFocus)) {
-                            Icon(Icons.Default.Close, contentDescription = "Cerrar información")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.info_close))
                         }
                     }
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Mantener abierta", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.info_keep_open), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         androidx.compose.material3.Switch(checked = keepOpen, onCheckedChange = { keepOpen = it })
                     }
                     HomeStatus(state, onLocationAction, onRetry)
@@ -112,7 +115,7 @@ fun MapInformationControl(
             modifier = Modifier.focusRequester(buttonFocus).align(Alignment.BottomEnd)
                 .padding(end = 80.dp, bottom = 16.dp).size(52.dp)
         ) {
-            Icon(Icons.Default.Info, contentDescription = "Información de ubicación y precios")
+            Icon(Icons.Default.Info, contentDescription = paneLabel)
         }
     }
 }

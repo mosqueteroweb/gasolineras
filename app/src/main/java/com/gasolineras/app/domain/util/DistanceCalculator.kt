@@ -37,7 +37,7 @@ object DistanceCalculator {
         return if (meters < 1000) {
             "${meters.toInt()} m"
         } else {
-            String.format(java.util.Locale("es", "ES"), "%.1f km", meters / 1000.0)
+            String.format(NumberLocale.current, "%.1f km", meters / 1000.0)
         }
     }
 }

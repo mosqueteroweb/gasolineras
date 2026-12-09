@@ -105,7 +105,7 @@ data class FuelStationDto(
             postalCode = cp?.trim().orEmpty(),
             municipality = municipio?.take(256)?.trim().orEmpty(),
             province = provincia?.take(256)?.trim().orEmpty(),
-            schedule = horario?.take(1024)?.trim().orEmpty().ifEmpty { "Consultar horario" },
+            schedule = horario?.take(1024)?.trim().orEmpty(),
             latitude = lat,
             longitude = lon,
             prices = priceMap,

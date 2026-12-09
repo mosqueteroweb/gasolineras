@@ -1,5 +1,6 @@
 package com.gasolineras.app.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,8 @@ import com.gasolineras.app.domain.model.FuelType
 
 private data class FuelButtonConfig(
     val fuelType: FuelType,
-    val label: String,
+    /** Fixed label; null uses the fuel's translated short name. */
+    val label: String?,
     val selectedBg: Color,
     val selectedContentColor: Color,
     val selectedIconTint: Color,
@@ -41,7 +43,7 @@ private fun getFuelButtonConfig(fuelType: FuelType): FuelButtonConfig {
     return when (fuelType) {
         FuelType.GASOLEO_A -> FuelButtonConfig(
             fuelType = FuelType.GASOLEO_A,
-            label = "Diésel",
+            label = null,
             selectedBg = Color(0xFF1565C0),        // Solid Vibrant Blue
             selectedContentColor = Color.White,
             selectedIconTint = Color(0xFF90CAF9),   // Light Blue
@@ -57,7 +59,7 @@ private fun getFuelButtonConfig(fuelType: FuelType): FuelButtonConfig {
         )
         FuelType.GLP -> FuelButtonConfig(
             fuelType = FuelType.GLP,
-            label = "GLP",
+            label = null,
             selectedBg = Color(0xFF00695C),        // Solid Dark Teal Green
             selectedContentColor = Color.White,
             selectedIconTint = Color(0xFF80CBC4),   // Light Teal
@@ -73,7 +75,7 @@ private fun getFuelButtonConfig(fuelType: FuelType): FuelButtonConfig {
         )
         FuelType.GASOLEO_PREMIUM -> FuelButtonConfig(
             fuelType = FuelType.GASOLEO_PREMIUM,
-            label = "Diésel+",
+            label = null,
             selectedBg = Color(0xFF0D47A1),
             selectedContentColor = Color.White,
             selectedIconTint = Color(0xFFBBDEFB),
@@ -81,7 +83,7 @@ private fun getFuelButtonConfig(fuelType: FuelType): FuelButtonConfig {
         )
         FuelType.GASOLEO_B -> FuelButtonConfig(
             fuelType = FuelType.GASOLEO_B,
-            label = "Gasóleo B",
+            label = null,
             selectedBg = Color(0xFF6D4C41),
             selectedContentColor = Color.White,
             selectedIconTint = Color(0xFFD7CCC8),
@@ -97,7 +99,7 @@ private fun getFuelButtonConfig(fuelType: FuelType): FuelButtonConfig {
         )
         FuelType.GNC -> FuelButtonConfig(
             fuelType = FuelType.GNC,
-            label = "GNC",
+            label = null,
             selectedBg = Color(0xFF6A1B9A),
             selectedContentColor = Color.White,
             selectedIconTint = Color(0xFFE1BEE7),
@@ -105,7 +107,7 @@ private fun getFuelButtonConfig(fuelType: FuelType): FuelButtonConfig {
         )
         FuelType.GNL -> FuelButtonConfig(
             fuelType = FuelType.GNL,
-            label = "GNL",
+            label = null,
             selectedBg = Color(0xFF00838F),
             selectedContentColor = Color.White,
             selectedIconTint = Color(0xFFB2EBF2),
@@ -159,6 +161,7 @@ fun FuelTypeSelector(
             val contentColor = if (isSelected) config.selectedContentColor else MaterialTheme.colorScheme.onSurface
             val iconTint = if (isSelected) config.selectedIconTint else config.unselectedIconTint
             val borderColor = if (isSelected) config.selectedBg else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+            val fuelName = stringResource(config.fuelType.nameRes)
 
             Surface(
                 onClick = { onToggleFuel(config.fuelType) },
@@ -172,7 +175,7 @@ fun FuelTypeSelector(
                     .semantics {
                         role = Role.Checkbox
                         toggleableState = ToggleableState(isSelected)
-                        contentDescription = config.fuelType.displayName
+                        contentDescription = fuelName
                     }
                     .defaultMinSize(minHeight = 48.dp)
             ) {
@@ -191,7 +194,7 @@ fun FuelTypeSelector(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = config.label,
+                        text = config.label ?: stringResource(config.fuelType.shortNameRes),
                         fontSize = 12.5.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,

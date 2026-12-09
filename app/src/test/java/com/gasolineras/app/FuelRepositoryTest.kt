@@ -60,11 +60,11 @@ class FuelRepositoryTest {
         api.fetch = { throw IOException("DNS details must not reach the UI") }
         time += 60_000L
         val data = repo.near(refresh = true).getOrThrow()
-        assertNotNull(data.warningMessage)
-        assertFalse(data.warningMessage!!.contains("DNS"))
+        assertNotNull(data.warningRes)
+        assertEquals(R.string.prices_update_failed_showing_saved, data.warningRes)
         assertEquals(listOf("madrid"), data.stations.map { it.id })
         assertEquals(time - 60_000L, cache.read()!!.savedAt)
-        assertNotNull(repo.near().getOrThrow().warningMessage)
+        assertNotNull(repo.near().getOrThrow().warningRes)
     }
 
     @Test fun expiredDiskCacheRemainsUsableOfflineAndRetriesWhenRequested() = runBlocking {
@@ -75,12 +75,12 @@ class FuelRepositoryTest {
         val restored = repo.near().getOrThrow()
         assertTrue(restored.refreshRequired)
         assertEquals(0, api.calls.get()) // Show disk data before attempting a possibly slow network request.
-        assertNotNull(repo.near(refresh = true).getOrThrow().warningMessage)
+        assertNotNull(repo.near(refresh = true).getOrThrow().warningRes)
         repo.near().getOrThrow()
         assertEquals(1, api.calls.get()) // Local filters do not repeatedly retry a failed download.
         api.fetch = { response }
         val recovered = repo.near(refresh = true).getOrThrow()
-        assertNull(recovered.warningMessage)
+        assertNull(recovered.warningRes)
         assertEquals(time, recovered.savedAtMillis)
     }
 
@@ -90,7 +90,7 @@ class FuelRepositoryTest {
         val repo = FuelRepositoryImpl(api, cache) { time }
         repo.near().getOrThrow()
         api.fetch = { FuelApiResponse("bad", emptyList()) }
-        assertNotNull(repo.near(refresh = true).getOrThrow().warningMessage)
+        assertNotNull(repo.near(refresh = true).getOrThrow().warningRes)
         assertEquals(response.date, cache.read()!!.response.date)
     }
 

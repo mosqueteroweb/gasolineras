@@ -1,5 +1,6 @@
 package com.gasolineras.app.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,31 +34,32 @@ fun AuthorshipDialog(onDismiss: () -> Unit) {
     }
     LaunchedEffect(licenses) { if (licenses.isNotEmpty()) loading = false }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
+    val aboutTitle = stringResource(R.string.menu_authorship)
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f).semantics { paneTitle = "Autoría" }) {
+        Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f).semantics { paneTitle = aboutTitle }) {
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Autoría", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) { Text("Cerrar") }
+                    Text(aboutTitle, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
                 }
                 LazyColumn(Modifier.weight(1f).testTag("authorship_content")) {
                     item {
                         Image(painterResource(R.drawable.ic_mosqueteroweb), contentDescription = "Mosqueteroweb", modifier = Modifier.size(48.dp))
                         Text("Gass ${BuildConfig.VERSION_NAME} · Mosqueteroweb", style = MaterialTheme.typography.titleMedium)
-                        Text("Aplicación de código libre · GNU GPLv3")
-                        TextButton(onClick = { NavigationHelper.openLink(context, "https://github.com/mosqueteroweb/gasolineras") }) { Text("Código fuente y contacto") }
-                        Text("Datos de gasolineras: Ministerio MITECO. Se conserva la fecha de publicación proporcionada por el Ministerio.")
-                        TextButton(onClick = { NavigationHelper.openLink(context, "https://geoportalgasolineras.es/") }) { Text("Fuente de los precios") }
-                        Text("Cartografía © OpenStreetMap contributors · Datos bajo ODbL 1.0. Servicio de mapas de OpenStreetMap Foundation.")
-                        TextButton(onClick = { NavigationHelper.openLink(context, "https://www.openstreetmap.org/copyright") }) { Text("OpenStreetMap: autoría y licencia") }
-                        Text("Bibliotecas y licencias", style = MaterialTheme.typography.titleLarge)
-                        Text("Los avisos y textos completos siguientes se incluyen en la aplicación y pueden consultarse sin conexión.")
+                        Text(stringResource(R.string.about_free))
+                        TextButton(onClick = { NavigationHelper.openLink(context, "https://github.com/mosqueteroweb/gasolineras") }) { Text(stringResource(R.string.about_source)) }
+                        Text(stringResource(R.string.about_data))
+                        TextButton(onClick = { NavigationHelper.openLink(context, "https://geoportalgasolineras.es/") }) { Text(stringResource(R.string.about_prices_source)) }
+                        Text(stringResource(R.string.about_maps))
+                        TextButton(onClick = { NavigationHelper.openLink(context, "https://www.openstreetmap.org/copyright") }) { Text(stringResource(R.string.about_osm_licence)) }
+                        Text(stringResource(R.string.about_libraries), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.about_libraries_note))
                     }
-                    if (loading) item { Text("Cargando licencias…") }
+                    if (loading) item { Text(stringResource(R.string.about_loading)) }
                     licenses.forEach { (title, sections) ->
                         item(key = title) {
                             TextButton(onClick = { expanded[title] = expanded[title] != true }, modifier = Modifier.fillMaxWidth()) {
-                                Text((if (expanded[title] == true) "Ocultar " else "Ver ") + title)
+                                Text(stringResource(if (expanded[title] == true) R.string.about_hide else R.string.about_show, title))
                             }
                         }
                         if (expanded[title] == true) items(sections.size, key = { "$title-$it" }) { index ->

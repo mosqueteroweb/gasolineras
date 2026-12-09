@@ -1,5 +1,7 @@
 package com.gasolineras.app.ui.components
 
+import com.gasolineras.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.text.BasicText
@@ -66,10 +68,11 @@ fun StationCard(
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val directionsLabel = stringResource(R.string.directions_to, station.cleanBrand, station.displayAddress)
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "Ver detalles", onClick = onClick),
+            .clickable(onClickLabel = stringResource(R.string.card_open_details), onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -155,7 +158,7 @@ fun StationCard(
                 ) {
                     Icon(
                         imageVector = if (station.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = if (station.isFavorite) "Quitar ${station.cleanBrand} de favoritas" else "Añadir ${station.cleanBrand} a favoritas",
+                        contentDescription = stringResource(if (station.isFavorite) R.string.favourite_remove else R.string.favourite_add, station.cleanBrand),
                         tint = if (station.isFavorite) Color(0xFFE53935) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                         modifier = Modifier.size(24.dp)
                     )
@@ -200,9 +203,10 @@ fun StationCard(
                 val showCheapest = isCheapestInArea || cheapestForFuels.isNotEmpty()
                 if (showCheapest) {
                     val fuelsLabel = if (cheapestForFuels.isNotEmpty()) {
-                        "🏆 Más barata: " + cheapestForFuels.joinToString(", ") { it.shortName }
+                        stringResource(R.string.card_cheapest_for,
+                            cheapestForFuels.map { stringResource(it.shortNameRes) }.joinToString(", "))
                     } else {
-                        "🏆 ¡MÁS BARATA!"
+                        stringResource(R.string.card_cheapest)
                     }
 
                     Surface(
@@ -241,12 +245,10 @@ fun StationCard(
                     fuelsToShow.forEach { fuel ->
                         val p = station.priceFor(fuel)
                         val pText = if (p != null) fuel.formatPrice(p) else "—"
-                        val spoken = buildString {
-                            append(fuel.shortName).append(": ")
-                            append(if (p != null) fuel.spokenPrice(p) else "sin precio")
-                            if (cheapestForFuels.contains(fuel)) append(", la más barata de la zona")
-                        }
-                        val label = fuel.shortName
+                        val label = stringResource(fuel.shortNameRes)
+                        val spokenValue = "$label: " + if (p != null) spokenPrice(fuel, p) else stringResource(R.string.price_none)
+                        val spoken = if (cheapestForFuels.contains(fuel))
+                            stringResource(R.string.price_cheapest_suffix, spokenValue) else spokenValue
                         val isGLP = fuel == FuelType.GLP
                         val isCheapestThisFuel = cheapestForFuels.contains(fuel)
                         val highlight = when {
@@ -310,7 +312,7 @@ fun StationCard(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "🟢 GLP / Autogas disponible:",
+                            text = stringResource(R.string.card_glp_available),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = glp.label
@@ -345,7 +347,7 @@ fun StationCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = station.schedule,
+                        text = scheduleText(station.schedule),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         maxLines = 1,
@@ -362,7 +364,7 @@ fun StationCard(
                         containerColor = MaterialTheme.colorScheme.primary
                     ),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.height(48.dp).semantics { contentDescription = "Cómo llegar a ${station.cleanBrand}, ${station.displayAddress}" }
+                    modifier = Modifier.height(48.dp).semantics { contentDescription = directionsLabel }
                 ) {
                     Icon(
                         imageVector = Icons.Default.Navigation,
@@ -371,7 +373,7 @@ fun StationCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Ir",
+                        text = stringResource(R.string.action_go),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
