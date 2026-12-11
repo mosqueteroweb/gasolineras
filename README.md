@@ -1,6 +1,6 @@
 # ⛽ Gass — gasolineras y precios en España (con especial atención al GLP)
 
-[![Descargar APK](https://img.shields.io/badge/📲_Descargar_APK-gasolineras.apk-brightgreen?style=for-the-badge)](https://github.com/mosqueteroweb/gasolineras/releases/latest/download/gasolineras.apk)
+[![Descargar APK](https://img.shields.io/badge/📲_Descargar_APK-gasolineras.apk-brightgreen?style=for-the-badge)](https://github.com/mosqueteroweb/gasolineras/releases/latest/download/gasolineras.apk) [![Uptodown](https://img.shields.io/badge/Uptodown-Descargar-2BA6E1?style=for-the-badge)](https://gass.en.uptodown.com/android) [![F-Droid](https://img.shields.io/badge/F--Droid-repo_Mosqueteroweb-1976D2?style=for-the-badge&logo=fdroid&logoColor=white)](https://github.com/mosqueteroweb/fdroid)
 
 Aplicación Android nativa para encontrar las gasolineras cercanas y sus últimos precios oficiales. Usa los datos públicos del **Ministerio para la Transición Ecológica (MITECO)**: sin cuentas, sin publicidad, sin analítica y sin claves de pago.
 
@@ -27,6 +27,8 @@ Aplicación Android nativa para encontrar las gasolineras cercanas y sus último
 - **Privacidad**: la ubicación solo se usa en primer plano y en el propio dispositivo. Los datos de la app no se incluyen en copias de seguridad ni en transferencias a otro móvil.
 
 ## Instalación
+
+También está en [Uptodown](https://gass.en.uptodown.com/android) y en el repositorio F-Droid de Mosqueteroweb, `https://mosqueteroweb.github.io/fdroid/repo` ([cómo](https://github.com/mosqueteroweb/fdroid)), donde las actualizaciones llegan solas. Para instalar el APK a mano:
 
 1. Descarga [`gasolineras.apk`](https://github.com/mosqueteroweb/gasolineras/releases/latest/download/gasolineras.apk) desde la última release.
 2. Ábrelo en un móvil o tablet con Android 8.0 o superior y autoriza la instalación si el sistema lo pide.
