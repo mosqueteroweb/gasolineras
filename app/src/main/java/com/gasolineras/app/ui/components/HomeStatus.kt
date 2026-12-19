@@ -26,7 +26,8 @@ fun HomeStatus(
     onLocationAction: () -> Unit,
     onRetry: () -> Unit,
     showLocationInfo: Boolean = true,
-    showPriceInfo: Boolean = true
+    showPriceInfo: Boolean = true,
+    showWarning: Boolean = true
 ) {
     val position = if (state.manualLocationName != null) {
         stringResource(R.string.status_manual_reference, state.manualLocationName)
@@ -80,7 +81,7 @@ fun HomeStatus(
             if (showPriceInfo && com.gasolineras.app.domain.util.DataFreshness.isPublicationOld(state.officialDate)) {
                 Text(stringResource(R.string.status_publication_old), style = MaterialTheme.typography.bodySmall)
             }
-            state.dataWarning?.takeIf { showPriceInfo }?.let { warning ->
+            state.dataWarning?.takeIf { showWarning }?.let { warning ->
                 Row {
                     Text(stringResource(warning), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })

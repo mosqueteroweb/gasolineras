@@ -90,13 +90,15 @@ object ApiClient {
     private val gson = GsonBuilder()
         .create()
 
-    private fun createService(baseUrl: String): FuelApiService =
+    private inline fun <reified T> createService(baseUrl: String): T =
         Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
-            .create(FuelApiService::class.java)
+            .create(T::class.java)
+
+    val geoportalApi: GeoportalApi by lazy { createService("https://geoportalgasolineras.es/geoportal/rest/") }
 
     val fuelApiService: FuelApiService by lazy {
         FallbackFuelApiService(

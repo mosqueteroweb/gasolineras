@@ -111,6 +111,20 @@ class HomeViewModelRegressionTest {
         await { vm.uiState.value.userLocation.latitude == barcelona.latitude && repo.latestLatitude == barcelona.latitude }
     }
 
+    @Test fun emptyMinistryListIsAskedForAgainUntilPricesReturn() {
+        var empty = true
+        val normal = repo.load
+        repo.load = { normal(it).copy(warningRes = if (empty) R.string.prices_ministry_empty else null) }
+        create()
+        main { vm.ministryRetryMillis = 50L; vm.onForeground(); vm.onRefresh() }
+        await { repo.calls >= 5 && vm.uiState.value.dataWarning == R.string.prices_ministry_empty }
+        main { empty = false }
+        await { vm.uiState.value.dataWarning == null && !vm.uiState.value.isRefreshing }
+        val settled = repo.calls
+        Thread.sleep(300)
+        assertEquals(settled, repo.calls)
+    }
+
     @Test fun returningFromBackgroundAcquiresNewPosition() {
         location.current = madrid
         create()

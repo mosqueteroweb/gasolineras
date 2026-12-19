@@ -3,6 +3,13 @@ package com.gasolineras.app
 import com.gasolineras.app.data.api.FuelApiResponse
 import com.gasolineras.app.data.api.FuelApiService
 import com.gasolineras.app.data.api.FuelStationDto
+import com.gasolineras.app.data.api.GeoportalApi
+import com.gasolineras.app.data.api.GeoportalQuery
+import com.gasolineras.app.data.api.GeoportalResponse
+import com.gasolineras.app.data.api.GeoportalResult
+import com.gasolineras.app.data.api.GeoportalStation
+import com.gasolineras.app.data.api.ProvinceGrid
+import com.gasolineras.app.data.local.GeoportalCache
 import com.gasolineras.app.data.local.StationCache
 import com.gasolineras.app.data.repository.FuelRepositoryImpl
 import com.gasolineras.app.domain.model.FuelType
@@ -13,6 +20,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import com.gasolineras.app.data.repository.MinistryEmptyException
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -90,8 +101,31 @@ class FuelRepositoryTest {
         val repo = FuelRepositoryImpl(api, cache) { time }
         repo.near().getOrThrow()
         api.fetch = { FuelApiResponse("bad", emptyList()) }
-        assertNotNull(repo.near(refresh = true).getOrThrow().warningRes)
+        assertEquals(R.string.prices_ministry_empty, repo.near(refresh = true).getOrThrow().warningRes)
         assertEquals(response.date, cache.read()!!.response.date)
+        api.fetch = { response }
+        assertNull(repo.near(refresh = true).getOrThrow().warningRes)
+    }
+
+    @Test fun emptyResponseWithoutSavedPricesIsToldApartFromBeingOffline() = runBlocking {
+        val repo = FuelRepositoryImpl(Api { FuelApiResponse("now", emptyList()) })
+        assertTrue(repo.near().exceptionOrNull() is MinistryEmptyException)
+    }
+
+    @Test fun movingDuringARefreshJoinsTheSameDownloadInsteadOfRestartingIt() = runBlocking {
+        val api = Api { response }
+        val repo = FuelRepositoryImpl(api)
+        repo.near().getOrThrow()
+        val started = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        api.fetch = { started.complete(Unit); finish.await(); response.copy(date = "new") }
+        val superseded = launch { repo.near(refresh = true) }
+        started.await()
+        superseded.cancelAndJoin()
+        val moved = async { repo.near(41.3874, 2.1686, refresh = true) }
+        finish.complete(Unit)
+        assertEquals("new", moved.await().getOrThrow().officialDate)
+        assertEquals(2, api.calls.get()) // The first load plus one refresh.
     }
 
     @Test fun malformedResponseDoesNotOverwriteValidCache() = runBlocking {
@@ -188,5 +222,127 @@ class FuelRepositoryTest {
         assertNull(cache.read())
         repo.near().getOrThrow()
         assertEquals(2, api.calls.get())
+    }
+
+    private class Website(var fail: Boolean = false) : GeoportalApi {
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
+        override suspend fun search(query: GeoportalQuery): GeoportalResponse {
+            asked += "${query.province}-${query.product}"
+            if (fail) throw IOException("website down")
+            val station = GeoportalStation("madrid", "REPSOL", "Calle", "28001", "Madrid", "MADRID", "L-D: 24H",
+                40.416775, -3.703790, "P", "D", "19/12/2026", "15:00")
+            return GeoportalResponse(if (query.province != "28") emptyList()
+                else listOf(GeoportalResult(if (query.product == "17") 0.91 else 1.55, station)))
+        }
+    }
+
+    private fun withWebsite(api: Api, site: Website, cache: StationCache? = null,
+        websiteCache: GeoportalCache? = null) =
+        FuelRepositoryImpl(api, cache, site, websiteCache, { listOf(FuelType.GASOLINA_95_E5, FuelType.GLP) }) { time }
+
+    @Test fun websiteReplacesSavedPricesWhileTheServiceIsEmptyAndLeavesWhenItReturns() = runBlocking {
+        val api = Api { response }
+        val site = Website()
+        val repo = withWebsite(api, site)
+        assertEquals(0.95, repo.near().getOrThrow().stations.single().prices[FuelType.GLP]!!, 0.0001)
+        assertTrue(site.asked.isEmpty())
+        api.fetch = { FuelApiResponse("now", emptyList()) }
+        time += 60_000L
+        val data = repo.near(refresh = true).getOrThrow()
+        assertEquals(R.string.prices_from_geoportal, data.warningRes)
+        assertEquals(time, data.savedAtMillis)
+        assertEquals(mapOf(FuelType.GASOLINA_95_E5 to 1.55, FuelType.GLP to 0.91), data.stations.single().prices)
+        val asked = site.asked.size
+        repo.near(refresh = true).getOrThrow()
+        assertEquals(asked, site.asked.size) // Asked again only after five minutes.
+        time += 300_000L
+        repo.near(refresh = true).getOrThrow()
+        assertEquals(asked * 2, site.asked.size)
+        api.fetch = { response }
+        val back = repo.near(refresh = true).getOrThrow()
+        assertNull(back.warningRes)
+        assertEquals(0.95, back.stations.single().prices[FuelType.GLP]!!, 0.0001)
+    }
+
+    @Test fun websiteServesAFirstInstallAndFiltersDoNotRepeatTheFailingService() = runBlocking {
+        val api = Api { throw IOException("timeout") }
+        val repo = withWebsite(api, Website())
+        assertEquals("madrid", repo.near().getOrThrow().stations.single().id)
+        repo.near().getOrThrow()
+        assertEquals(1, api.calls.get())
+    }
+
+    @Test fun savedPricesStayWhenTheWebsiteFailsToo() = runBlocking {
+        val api = Api { response }
+        val repo = withWebsite(api, Website(fail = true))
+        repo.near().getOrThrow()
+        api.fetch = { FuelApiResponse("now", emptyList()) }
+        val data = repo.near(refresh = true).getOrThrow()
+        assertEquals(R.string.prices_ministry_empty, data.warningRes)
+        assertEquals(0.95, data.stations.single().prices[FuelType.GLP]!!, 0.0001)
+    }
+
+    @Test fun provincesComeFromThePosition() {
+        assertEquals(setOf("28"), ProvinceGrid.provincesNear(40.4168, -3.7038, 3.0))
+        assertTrue(ProvinceGrid.provincesNear(40.03, -3.60, 25.0).containsAll(listOf("28", "45")))
+        assertEquals(setOf("38"), ProvinceGrid.provincesNear(28.4636, -16.2518, 10.0))
+        assertTrue(ProvinceGrid.provincesNear(48.8566, 2.3522, 100.0).isEmpty())
+    }
+
+    @Test fun incompleteNationalListGivesWayToTheWebsite() = runBlocking {
+        val cache = StationCache(folder.newFile("stations.json"))
+        val api = Api { response.copy(stations = listOf(madrid)) }
+        val site = Website()
+        val repo = FuelRepositoryImpl(api, cache, site, minimumStations = 2) { time }
+        assertEquals(R.string.prices_from_geoportal, repo.near().getOrThrow().warningRes)
+        assertNull(cache.read())
+        site.fail = true
+        time += 3_600_000L
+        // Not fetched within five minutes, but the website's last answer is still the best there is.
+        assertEquals(R.string.prices_from_geoportal_saved, repo.near(refresh = true).getOrThrow().warningRes)
+        api.fetch = { response }
+        assertNull(repo.near(refresh = true).getOrThrow().warningRes)
+        assertNotNull(cache.read())
+        api.fetch = { response.copy(stations = listOf(madrid)) }
+        val kept = repo.near(41.3874, 2.1686, refresh = true).getOrThrow()
+        assertEquals(R.string.prices_ministry_incomplete, kept.warningRes)
+        assertEquals("barcelona", kept.stations.single().id)
+    }
+
+    @Test fun websitePricesSurviveARestartWithoutConnection() = runBlocking {
+        val cache = StationCache(folder.newFile("stations.json"))
+        val file = folder.newFile("geoportal.json")
+        val api = Api { response }
+        withWebsite(api, Website(), cache, GeoportalCache(file)).near().getOrThrow()
+        time += 3_600_000L
+        api.fetch = { FuelApiResponse("now", emptyList()) }
+        withWebsite(api, Website(), cache, GeoportalCache(file)).near(refresh = true).getOrThrow()
+        val websiteTime = time
+        time += 3_600_000L
+
+        api.fetch = { throw IOException("offline") }
+        val restarted = withWebsite(api, Website(fail = true), cache, GeoportalCache(file))
+        val opened = restarted.near().getOrThrow()
+        assertTrue(opened.refreshRequired)
+        assertEquals(0.91, opened.stations.single().prices[FuelType.GLP]!!, 0.0001)
+        val data = restarted.near(refresh = true).getOrThrow()
+        assertEquals(R.string.prices_from_geoportal_saved, data.warningRes)
+        assertEquals(websiteTime, data.savedAtMillis)
+        assertEquals(0.91, data.stations.single().prices[FuelType.GLP]!!, 0.0001)
+        // Somewhere the website was not asked about, the national list is all there is.
+        assertEquals("barcelona", restarted.near(41.3874, 2.1686).getOrThrow().stations.single().id)
+
+        api.fetch = { response }
+        assertNull(restarted.near(refresh = true).getOrThrow().warningRes)
+        assertTrue(GeoportalCache(file).read().isEmpty())
+    }
+
+    @Test fun clearingPricesAlsoClearsTheWebsiteOnes() = runBlocking {
+        val file = folder.newFile("geoportal.json")
+        val repo = withWebsite(Api { throw IOException("down") }, Website(), null, GeoportalCache(file))
+        repo.near().getOrThrow()
+        assertEquals(2, GeoportalCache(file).read().size)
+        repo.clearCache()
+        assertTrue(GeoportalCache(file).read().isEmpty())
     }
 }

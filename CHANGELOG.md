@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 2.4.0 — 19 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** Cuando el servicio de precios del Ministerio falla, viene vacío o da la lista a medias, Gass toma los precios de su web, el Geoportal: solo las provincias de alrededor y los carburantes que usas. Los guarda en el móvil para cuando no haya cobertura, lo avisa arriba de la lista y vuelve al servicio de siempre cuando se recupera. Versión Android 2.4.0 / código 45. [Validación](revisiones/2.4.0/VALIDACION.md).
+
+## 2.3.2 — 19 de diciembre de 2026
+
+No se publicó por separado: sus cambios están en la 2.4.0.
+
+**Autor público: Mosqueteroweb.** «Actualizar precios» ya no se queda en silencio con los precios antiguos. El Ministerio responde a veces con la lista vacía: Gass lo dice arriba de la lista y lo sigue intentando solo mientras está en pantalla. Además, moverse o cambiar un filtro durante la descarga ya no la reinicia. Versión Android 2.3.2 / código 44. [Validación](revisiones/2.3.2/VALIDACION.md).
+
 ## 2.3.1 — 9 de diciembre de 2026
 
 **Autor público: Mosqueteroweb.** Gass deja claro que es de gasolineras de España: el subtítulo de Ajustes lo indica y, si el punto de referencia está a más de 50 km de cualquier gasolinera española, la barra de estado, la lista vacía y el mapa avisan de que solo cubre España y dicen a qué distancia está la más cercana. Versión Android 2.3.1 / código 43. [Validación](revisiones/2.3.1/VALIDACION.md).

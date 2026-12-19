@@ -106,6 +106,6 @@ fun StationListContent(
                 }
             }
         }
-        item("ministry") { HomeStatus(state, onLocationAction, { viewModel.onRefresh() }, showLocationInfo = false) }
+        item("ministry") { HomeStatus(state, onLocationAction, { viewModel.onRefresh() }, showLocationInfo = false, showWarning = false) }
     }
 }

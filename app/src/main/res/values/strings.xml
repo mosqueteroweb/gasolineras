@@ -147,7 +147,7 @@
     <string name="settings_max_three">Máximo 3 carburantes en pantalla para asegurar la legibilidad</string>
     <string name="settings_no_changes">Sin cambios pendientes</string>
     <string name="settings_offline_note">Se conserva la última consulta válida para usarla sin conexión. La recarga solo la sustituye si termina correctamente.</string>
-    <string name="settings_privacy">Privacidad: la última posición caduca a las 24 horas y se descarta al volver a abrir la app. El Ministerio recibe una consulta nacional sin tus coordenadas. OpenStreetMap recibe las zonas del mapa; al abrir navegación se envía el destino a la aplicación elegida.</string>
+    <string name="settings_privacy">Privacidad: la última posición caduca a las 24 horas y se descarta al volver a abrir la app. El Ministerio recibe una consulta nacional sin tus coordenadas; si su servicio falla, su web (Geoportal) recibe las provincias de tu alrededor y tus carburantes. OpenStreetMap recibe las zonas del mapa; al abrir navegación se envía el destino a la aplicación elegida.</string>
     <string name="settings_refresh_prices">Actualizar precios\ndel Ministerio</string>
     <string name="settings_remember_location">Recordar última ubicación (24 h)</string>
     <string name="settings_save">Guardar preferencias</string>
@@ -186,4 +186,9 @@
     <string name="view_map">Ver mapa</string>
     <string name="outside_spain">Gass solo tiene gasolineras de España. La más cercana está a %1$s.</string>
     <string name="outside_spain_hint">Gass solo tiene gasolineras de España (península, Baleares, Canarias, Ceuta y Melilla).</string>
+    <string name="prices_ministry_empty">El Ministerio está renovando los precios y ahora no los da. Se muestran los guardados; Gass lo sigue intentando solo.</string>
+    <string name="prices_ministry_empty_no_saved">El Ministerio está renovando los precios y ahora no los da. Gass lo sigue intentando solo.</string>
+    <string name="prices_from_geoportal">El servicio de precios del Ministerio está fallando. Estos son los de su web, el Geoportal.</string>
+    <string name="prices_ministry_incomplete">El Ministerio está dando la lista incompleta. Pueden faltar gasolineras o precios recientes.</string>
+    <string name="prices_from_geoportal_saved">No se han podido actualizar los precios. Se muestran los últimos guardados del Geoportal.</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.gasolineras.app.data.local
 
 import com.gasolineras.app.data.api.FuelApiResponse
+import com.gasolineras.app.data.api.GeoportalSnapshot
+import com.gasolineras.app.data.api.GeoportalSnapshots
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import java.io.File
@@ -26,19 +28,40 @@ class StationCache(private val file: File) {
     fun clear() { check(!file.exists() || file.delete()) { "No se pudo borrar la consulta" } }
 
     fun write(snapshot: Snapshot) {
-        file.parentFile?.mkdirs()
-        val encoded = gson.toJson(snapshot).toByteArray(Charsets.UTF_8)
-        require(encoded.size <= 32 * 1024 * 1024) { "Respuesta demasiado grande para guardar" }
-        val temporary = File(file.path + ".tmp")
-        try {
-            temporary.outputStream().use { stream ->
-                stream.write(encoded)
-                stream.fd.sync()
-            }
-            Files.move(temporary.toPath(), file.toPath(),
-                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } finally {
-            temporary.delete()
+        file.writeAtomically(gson.toJson(snapshot))
+    }
+}
+
+/** Last prices taken from the Ministry's website, for when there is no service nor connection. */
+class GeoportalCache(private val file: File) {
+    private val gson = Gson()
+
+    fun read(): List<GeoportalSnapshot> = try {
+        if (!file.isFile || file.length() > 32L * 1024 * 1024) emptyList()
+        else gson.fromJson(file.readText(), GeoportalSnapshots::class.java)?.answers.orEmpty().filter { it.fetchedAt > 0 }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    fun clear() { check(!file.exists() || file.delete()) { "No se pudo borrar la consulta" } }
+
+    fun write(answers: List<GeoportalSnapshot>) = file.writeAtomically(gson.toJson(GeoportalSnapshots(answers)))
+}
+
+private fun File.writeAtomically(json: String) {
+    val file = this
+    file.parentFile?.mkdirs()
+    val encoded = json.toByteArray(Charsets.UTF_8)
+    require(encoded.size <= 32 * 1024 * 1024) { "Respuesta demasiado grande para guardar" }
+    val temporary = File(file.path + ".tmp")
+    try {
+        temporary.outputStream().use { stream ->
+            stream.write(encoded)
+            stream.fd.sync()
         }
+        Files.move(temporary.toPath(), file.toPath(),
+            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    } finally {
+        temporary.delete()
     }
 }

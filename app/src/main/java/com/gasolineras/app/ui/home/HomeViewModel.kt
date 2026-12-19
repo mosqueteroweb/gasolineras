@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gasolineras.app.data.local.FavoritesManager
 import com.gasolineras.app.data.local.LastLocationStore
+import com.gasolineras.app.data.local.GeoportalCache
 import com.gasolineras.app.data.local.StationCache
 import com.gasolineras.app.data.location.LocationProvider
 import com.gasolineras.app.domain.util.DistanceCalculator
@@ -17,11 +18,13 @@ import kotlinx.coroutines.flow.catch
 import com.gasolineras.app.data.location.LocationClient
 import com.gasolineras.app.data.location.UserLocation
 import com.gasolineras.app.data.repository.FuelRepository
+import com.gasolineras.app.data.repository.MinistryEmptyException
 import com.gasolineras.app.data.repository.FuelRepositoryImpl
 import com.gasolineras.app.domain.model.FuelType
 import com.gasolineras.app.domain.model.GasStation
 import com.gasolineras.app.domain.model.SortOption
 import com.gasolineras.app.data.local.UserPreferencesManager
+import com.gasolineras.app.data.api.ApiClient
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +39,11 @@ private const val BRIEF_PAUSE_MS = 60_000L
 class HomeViewModel @JvmOverloads constructor(
     application: Application,
     private val repository: FuelRepository = FuelRepositoryImpl(
-        diskCache = StationCache(File(application.filesDir, "stations-v1.json"))
+        diskCache = StationCache(File(application.filesDir, "stations-v1.json")),
+        geoportal = ApiClient.geoportalApi,
+        geoportalCache = GeoportalCache(File(application.filesDir, "geoportal-v1.json")),
+        visibleFuels = UserPreferencesManager(application)::getVisibleFuels,
+        minimumStations = 9_000 // Spain has some 11,500.
     ),
     private val locationClient: LocationProvider = LocationClient(application)
 ) : AndroidViewModel(application) {
@@ -65,6 +72,9 @@ class HomeViewModel @JvmOverloads constructor(
     private var searchDebounceJob: Job? = null
     private var fetchJob: Job? = null
     private var fetchRevision = 0L
+    private var ministryRetryJob: Job? = null
+    private var ministryRetries = 0
+    internal var ministryRetryMillis = 30_000L
     private var locationJob: Job? = null
     private var locationRevision = 0L
     private var acceptedLocationRevision = 0L
@@ -114,7 +124,9 @@ class HomeViewModel @JvmOverloads constructor(
         foreground = false
         backgrounded = true
         backgroundedAt = SystemClock.elapsedRealtime()
-        refreshOnResume = refreshOnResume || _uiState.value.isRefreshing
+        // Coming back asks again too if the Ministry had no prices to give.
+        refreshOnResume = refreshOnResume || _uiState.value.isRefreshing || ministryRetryJob?.isActive == true
+        ministryRetryJob?.cancel()
         fetchRevision++
         fetchJob?.cancel()
         searchDebounceJob?.cancel()
@@ -375,6 +387,8 @@ class HomeViewModel @JvmOverloads constructor(
     }
 
     fun onRefresh() {
+        ministryRetryJob?.cancel()
+        ministryRetries = 0
         // Price refresh does not wait for GPS; a failed GPS request must not block offline data.
         locate(forceFresh = true)
         fetchStations(forceRefresh = true)
@@ -429,13 +443,45 @@ class HomeViewModel @JvmOverloads constructor(
                             ?.takeIf { d -> d > OUTSIDE_SPAIN_METERS }
                 ) }
                     if (data.refreshRequired) fetchStations(forceRefresh = true)
+                    onMinistryAnswer(
+                        empty = data.warningRes == R.string.prices_ministry_empty,
+                        slowly = data.warningRes in setOf(R.string.prices_from_geoportal,
+                            R.string.prices_from_geoportal_saved, R.string.prices_ministry_incomplete)
+                    )
                 },
-                onFailure = { _ -> _uiState.update { it.copy(
-                    isLoading = false,
-                    isRefreshing = false,
-                    errorMessage = R.string.prices_load_failed
-                ) } }
+                onFailure = { error ->
+                    val empty = error is MinistryEmptyException
+                    _uiState.update { it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        errorMessage = if (empty) R.string.prices_ministry_empty_no_saved else R.string.prices_load_failed
+                    ) }
+                    onMinistryAnswer(empty)
+                }
             )
+        }
+    }
+
+    /**
+     * An empty answer is tiny, so asking again until the prices return is cheap. An incomplete one
+     * takes several megabytes, so then, or with the backup already on screen, Gass waits ten minutes.
+     */
+    private fun onMinistryAnswer(empty: Boolean, slowly: Boolean = false) {
+        if (!empty && !slowly) {
+            ministryRetryJob?.cancel()
+            ministryRetries = 0
+        } else if (ministryRetryJob?.isActive != true) {
+            ministryRetryJob = viewModelScope.launch {
+                delay(ministryRetryMillis * when {
+                    slowly -> 20
+                    ministryRetries < QUICK_MINISTRY_RETRIES -> 1
+                    else -> 4
+                })
+                ministryRetries++
+                // Finished before fetching, so that the next empty answer can schedule another try.
+                ministryRetryJob = null
+                fetchStations(forceRefresh = true)
+            }
         }
     }
 
@@ -482,5 +528,8 @@ class HomeViewModel @JvmOverloads constructor(
     private companion object {
         /** Farther than this from every Spanish station, the user is told Gass only covers Spain. */
         const val OUTSIDE_SPAIN_METERS = 50_000.0
+
+        /** Twenty minutes at one try every 30 seconds; from then on, one every two minutes. */
+        const val QUICK_MINISTRY_RETRIES = 40
     }
 }
