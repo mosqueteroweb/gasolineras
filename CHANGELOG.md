@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2.4.2 — 20 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** Si falla el servicio de precios del Ministerio, Gass toma las gasolineras de su última lista completa y les pone encima los precios de hoy que dé el Geoportal, aunque responda a medias. Los precios de otro día llevan su fecha y no se llevan el trofeo de «más barata» si hay alguno de hoy. La lista completa se guarda en el móvil. Versión Android 2.4.2 / código 47. [Validación](revisiones/2.4.2/VALIDACION.md).
+
 ## 2.4.1 — 19 de diciembre de 2026
 
 **Autor público: Mosqueteroweb.** Gass detecta cuando a la lista del Ministerio le faltan gasolineras en tu zona, aunque el total nacional parezca normal, y entonces usa el Geoportal. En la pantalla grande de un plegable en vertical, el mapa va arriba y la lista debajo, a todo el ancho; en horizontal, la lista se ensancha si usas letra grande. Versión Android 2.4.1 / código 46. [Validación](revisiones/2.4.1/VALIDACION.md).

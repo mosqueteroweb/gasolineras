@@ -2,6 +2,9 @@ package com.gasolineras.app.domain.model
 
 import com.gasolineras.app.domain.util.DistanceCalculator
 import com.gasolineras.app.domain.util.ReadableText
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 data class GasStation(
     val id: String,
@@ -17,8 +20,22 @@ data class GasStation(
     val distanceMeters: Double? = null,
     val saleType: String = "P",
     val margin: String = "I",
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    /** The prices that are not from today, with the time they are from. */
+    val oldPrices: Map<FuelType, Long> = emptyMap(),
+    /** Old prices that do not count as the cheapest because other stations have today's. */
+    val notCompared: Set<FuelType> = emptySet()
 ) {
+    fun isCheapestFor(fuel: FuelType, minPricePerFuel: Map<FuelType, Double>): Boolean {
+        val price = prices[fuel] ?: return false
+        return fuel !in notCompared && price <= (minPricePerFuel[fuel] ?: return false)
+    }
+
+    /** «18/12», or null if the price is from today. */
+    fun oldPriceDay(fuel: FuelType): String? = oldPrices[fuel]?.let {
+        SimpleDateFormat("dd/MM", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("Europe/Madrid") }.format(it)
+    }
+
     val formattedDistance: String
         get() = DistanceCalculator.formatDistance(distanceMeters)
 

@@ -56,10 +56,6 @@ data class HomeUiState(
     fun cheapestFuelsFor(station: GasStation): List<FuelType> {
         if (minPricePerFuel.isEmpty()) return emptyList()
         val active = if (selectedFuels.isEmpty()) minPricePerFuel.keys else selectedFuels
-        return active.filter { fuel ->
-            val p = station.prices[fuel]
-            val minP = minPricePerFuel[fuel]
-            p != null && minP != null && p <= minP
-        }
+        return active.filter { station.isCheapestFor(it, minPricePerFuel) }
     }
 }

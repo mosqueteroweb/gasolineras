@@ -237,6 +237,7 @@ fun StationCard(
                 FuelType.entries.filter { selectedFuels.contains(it) }.take(3)
             }
 
+            val showDays = fuelsToShow.any { it in station.oldPrices }
             if (fuelsToShow.isNotEmpty()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -247,8 +248,10 @@ fun StationCard(
                         val pText = if (p != null) fuel.formatPrice(p) else "—"
                         val label = stringResource(fuel.shortNameRes)
                         val spokenValue = "$label: " + if (p != null) spokenPrice(fuel, p) else stringResource(R.string.price_none)
+                        val oldDay = station.oldPriceDay(fuel)
+                        val datedValue = if (oldDay != null) stringResource(R.string.price_day_spoken, spokenValue, oldDay) else spokenValue
                         val spoken = if (cheapestForFuels.contains(fuel))
-                            stringResource(R.string.price_cheapest_suffix, spokenValue) else spokenValue
+                            stringResource(R.string.price_cheapest_suffix, datedValue) else datedValue
                         val isGLP = fuel == FuelType.GLP
                         val isCheapestThisFuel = cheapestForFuels.contains(fuel)
                         val highlight = when {
@@ -293,6 +296,16 @@ fun StationCard(
                                     maxLines = 1,
                                     autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp)
                                 )
+                                // The day goes on every price as soon as one of them is not from today.
+                                if (showDays && p != null) {
+                                    Text(
+                                        text = oldDay ?: stringResource(R.string.price_today),
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        color = highlight?.label ?: MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
@@ -320,7 +333,7 @@ fun StationCard(
                             color = glp.label
                         )
                         Text(
-                            text = station.formattedGlpPrice,
+                            text = listOfNotNull(station.formattedGlpPrice, station.oldPriceDay(FuelType.GLP)).joinToString(" · "),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = glp.price

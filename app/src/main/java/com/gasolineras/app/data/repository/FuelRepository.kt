@@ -7,6 +7,7 @@ import com.gasolineras.app.data.api.GeoportalSnapshot
 import com.gasolineras.app.data.local.GeoportalCache
 import com.gasolineras.app.data.local.StationCache
 import com.gasolineras.app.data.api.FuelApiService
+import com.gasolineras.app.data.api.FuelHistoryService
 import com.gasolineras.app.domain.model.FuelType
 import com.gasolineras.app.domain.model.GasStation
 import com.gasolineras.app.domain.model.SortOption
@@ -18,6 +19,10 @@ import com.gasolineras.app.data.api.GeoportalResult
 import com.gasolineras.app.data.api.ProvinceGrid
 import com.gasolineras.app.data.api.geoportalProduct
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -83,6 +88,8 @@ class FuelRepositoryImpl(
     private val minimumStations: Int = 0,
     /** Also compare the list with the stations known to exist around the user. */
     private val checkArea: Boolean = false,
+    /** Past days of the open data service, for when neither it nor the website give today's prices. */
+    private val history: FuelHistoryService? = null,
     private val now: () -> Long = System::currentTimeMillis
 ) : FuelRepository {
 
@@ -122,6 +129,11 @@ class FuelRepositoryImpl(
             warningRes = null
             lastAttempt = null
             lastError = null
+            websiteFailedAt.clear()
+            pastDownload?.cancel()
+            pastDownload = null
+            pastDay = null
+            pastFailedAt = null
             backup.clear()
             backupRead = true
             geoportalCache?.clear()
@@ -130,11 +142,14 @@ class FuelRepositoryImpl(
 
     private data class LoadedStations(
         val stations: List<GasStation>, val savedAt: Long,
-        val officialDate: String?, @StringRes val warning: Int?, val refreshRequired: Boolean = false
+        val officialDate: String?, @StringRes val warning: Int?, val refreshRequired: Boolean = false,
+        /** By station, only for the prices that are not from [savedAt]. */
+        val priceTimes: Map<String, Map<FuelType, Long>> = emptyMap()
     )
 
     private class BackupPrices(val fetchedAt: Long, val results: List<GeoportalResult>)
     private val backup = ConcurrentHashMap<Pair<String, FuelType>, BackupPrices>()
+    private val websiteFailedAt = ConcurrentHashMap<Pair<String, FuelType>, Long>()
     private var backupRead = false
     private var lastError: Exception? = null
 
@@ -159,42 +174,156 @@ class FuelRepositoryImpl(
             throw e
         } catch (e: Exception) {
             lastError = e
-            return@withLock loadBackup(latitude, longitude, radiusKm, selectedFuels) ?: throw e
+            return@withLock fallBack(null, forceRefresh, latitude, longitude, radiusKm, selectedFuels) ?: throw e
         }
         val failed = saved.warning == R.string.prices_ministry_empty ||
             saved.warning == R.string.prices_ministry_incomplete ||
             saved.warning == R.string.prices_update_failed_showing_saved
         // A long national list can still lack half the stations of one area, wherever it was saved.
         // Choosing a town asks for the whole country at once: that is not an area to check.
-        val hole = checkArea && !failed && radiusKm <= 200.0 &&
-            ProvinceGrid.hasHoleNear(saved.stations, latitude, longitude, radiusKm)
+        val hole = hasHole(saved.stations, latitude, longitude, radiusKm)
         when {
-            failed -> loadBackup(latitude, longitude, radiusKm, selectedFuels)
-            hole && !saved.refreshRequired -> loadBackup(latitude, longitude, radiusKm, selectedFuels)
-                ?: saved.copy(warning = R.string.prices_ministry_incomplete)
             // Just opened: the website's saved prices may be newer than the saved national list.
-            saved.refreshRequired -> loadBackup(latitude, longitude, radiusKm, selectedFuels, onlySaved = true)
-                ?.takeIf { it.savedAt > saved.savedAt }?.copy(warning = saved.warning, refreshRequired = true)
+            saved.refreshRequired ->
+                fromWebsite(askWebsite(latitude, longitude, radiusKm, selectedFuels, onlySaved = true))
+                    ?.takeIf { it.savedAt > saved.savedAt }?.copy(warning = saved.warning, refreshRequired = true)
+            failed || hole -> fallBack(saved, forceRefresh, latitude, longitude, radiusKm, selectedFuels)
             else -> null
         } ?: saved
     }
 
-    /** Null if the website has nothing to offer either. */
-    private suspend fun loadBackup(
-        latitude: Double, longitude: Double, radiusKm: Double, selectedFuels: Set<FuelType>,
-        onlySaved: Boolean = false
+    /**
+     * Without today's national list: the website if it answers everything. If not, the stations of the
+     * last complete list, with whatever prices the website did give on top of the older ones.
+     */
+    private suspend fun fallBack(
+        saved: LoadedStations?, forceRefresh: Boolean,
+        latitude: Double, longitude: Double, radiusKm: Double, selectedFuels: Set<FuelType>
     ): LoadedStations? {
-        val api = geoportal ?: return null
+        val currentTime = now()
+        val complete = saved?.takeIf {
+            it.stations.size >= minimumStations && !hasHole(it.stations, latitude, longitude, radiusKm)
+        }
+        // The list of towns needs the stations of the whole country, not their latest prices.
+        val answers = if (radiusKm > AREA_LIMIT_KM && complete != null) emptyMap()
+            else askWebsite(latitude, longitude, radiusKm, selectedFuels, forceRefresh = forceRefresh)
+        fromWebsite(answers)?.takeIf { currentTime - it.savedAt < 86_400_000L }?.let { return it }
+        val base = complete?.takeIf { currentTime - it.savedAt < 3 * 86_400_000L }
+            ?: loadPastDay(latitude, longitude, radiusKm)?.takeIf { complete == null || it.savedAt > complete.savedAt }
+            ?: complete
+        val merged = mergeWebsite(base ?: saved, answers)
+        return if (base != null) merged ?: base
+            else (merged ?: saved)?.copy(warning = R.string.prices_ministry_incomplete)
+    }
+
+    /** Null if the website has nothing newer than [base]. */
+    private fun mergeWebsite(base: LoadedStations?, answers: Map<Pair<String, FuelType>, BackupPrices?>): LoadedStations? {
+        val baseTime = base?.savedAt ?: 0L
+        val newer = answers.mapNotNull { (key, prices) -> prices?.takeIf { it.fetchedAt > baseTime }?.let { key to it } }
+        if (newer.isEmpty()) return null
+        val sold = newer.map { (key, prices) ->
+            Triple(key, prices.fetchedAt, prices.results.filter { it.station?.id != null && (it.price ?: 0.0) > 0.0 }
+                .associateBy { it.station?.id.orEmpty() })
+        }
+        val times = mutableMapOf<String, Map<FuelType, Long>>()
+        fun merge(station: GasStation): GasStation {
+            val prices = station.prices.toMutableMap()
+            val priceTimes = mutableMapOf<FuelType, Long>()
+            sold.forEach { (key, fetchedAt, results) ->
+                val (province, fuel) = key
+                val price = results[station.id]?.price
+                if (price != null) {
+                    prices[fuel] = price
+                    priceTimes[fuel] = fetchedAt
+                } else if (station.postalCode.startsWith(province)) {
+                    prices.remove(fuel) // The website answered for this province and it is not sold there any more.
+                }
+            }
+            if (priceTimes.isNotEmpty()) times[station.id] = priceTimes
+            return station.copy(prices = prices)
+        }
+        val known = base?.stations.orEmpty()
+        val knownIds = known.mapTo(HashSet()) { it.id }
+        val added = sold.flatMap { it.third.values }.mapNotNull { it.station }.distinctBy { it.id }
+            .filter { it.id !in knownIds }.mapNotNull { it.toDomain(emptyMap()) }
+        return LoadedStations((known + added).map(::merge), base?.savedAt ?: newer.minOf { it.second.fetchedAt },
+            base?.officialDate, R.string.prices_partly_from_geoportal, priceTimes = times)
+    }
+
+    private val madrid = TimeZone.getTimeZone("Europe/Madrid")
+
+    /** From another day, though just after midnight the prices of the evening are still the current ones. */
+    private fun isFromAnotherDay(time: Long): Boolean {
+        val currentTime = now()
+        val day = SimpleDateFormat("yyyyMMdd", Locale.ROOT).apply { timeZone = madrid }
+        return currentTime - time > 3 * 3_600_000L && day.format(time) != day.format(currentTime)
+    }
+
+    private fun hasHole(stations: List<GasStation>, latitude: Double, longitude: Double, radiusKm: Double) =
+        checkArea && radiusKm <= AREA_LIMIT_KM && ProvinceGrid.hasHoleNear(stations, latitude, longitude, radiusKm)
+
+    private var pastDay: LoadedStations? = null
+    private var pastDownload: Deferred<LoadedStations?>? = null
+    private var pastFailedAt: Long? = null
+
+    /** The last complete list of the past days. Null if there is none, or if it has a hole here too. */
+    private suspend fun loadPastDay(latitude: Double, longitude: Double, radiusKm: Double): LoadedStations? {
+        val service = history ?: return null
+        val currentTime = now()
+        if (pastDay == null && pastFailedAt?.let { currentTime - it in 0 until 120_000L } != true) {
+            // Like the national list, its 12 MB go on arriving if the query that asked for them is replaced.
+            val running = pastDownload?.takeIf { !it.isCancelled }
+                ?: downloadScope.async { downloadPastDay(service, currentTime) }.also { pastDownload = it }
+            pastDay = running.await()
+            pastDownload = null
+            pastFailedAt = if (pastDay == null) currentTime else null
+        }
+        return pastDay?.takeIf { !hasHole(it.stations, latitude, longitude, radiusKm) }
+    }
+
+    private suspend fun downloadPastDay(service: FuelHistoryService, currentTime: Long): LoadedStations? {
+        val day = Calendar.getInstance(madrid, Locale.ROOT).apply {
+            timeInMillis = currentTime
+            listOf(Calendar.HOUR_OF_DAY, Calendar.MINUTE, Calendar.SECOND, Calendar.MILLISECOND).forEach { set(it, 0) }
+        }
+        val format = SimpleDateFormat("dd-MM-yyyy", Locale.ROOT).apply { timeZone = madrid }
+        repeat(4) { // Just after midnight, yesterday's list may not be there yet.
+            day.add(Calendar.DAY_OF_MONTH, -1)
+            try {
+                val response = service.getStationsOn(format.format(day.time))
+                val stations = response.stations.orEmpty().mapNotNull { it.toDomain() }
+                if (stations.isNotEmpty() && stations.size >= minimumStations) {
+                    // Also kept for when there is no connection: it replaces a list with holes.
+                    runCatching { diskCache?.write(StationCache.Snapshot(day.timeInMillis, response)) }
+                    return LoadedStations(stations, day.timeInMillis, response.date, R.string.prices_from_past_day)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return null // Without connection, the other days would fail as well.
+            }
+        }
+        return null
+    }
+
+    /** The website's prices for each province around and fuel in use; null where it has not answered. */
+    private suspend fun askWebsite(
+        latitude: Double, longitude: Double, radiusKm: Double, selectedFuels: Set<FuelType>,
+        onlySaved: Boolean = false, forceRefresh: Boolean = false
+    ): Map<Pair<String, FuelType>, BackupPrices?> {
+        val api = geoportal ?: return emptyMap()
         val currentTime = now()
         val keys = ProvinceGrid.provincesNear(latitude, longitude, radiusKm)
             .flatMap { province -> (selectedFuels + visibleFuels()).map { province to it } }
-        if (keys.isEmpty()) return null
         val turns = Semaphore(4)
         val found = if (onlySaved) keys.map { backup[it] } else coroutineScope {
             keys.map { key ->
                 async {
                     // The website renews its prices every five minutes.
-                    backup[key]?.takeIf { currentTime - it.fetchedAt in 0 until 300_000L } ?: try {
+                    val recent = backup[key]?.takeIf { currentTime - it.fetchedAt in 0 until 300_000L }
+                    // Changing a filter does not wait again for a website that has just failed.
+                    val resting = !forceRefresh && websiteFailedAt[key]?.let { currentTime - it in 0 until 30_000L } == true
+                    if (recent != null || resting) recent ?: backup[key] else try {
                         val (province, fuel) = key
                         val answer = turns.withPermit { api.search(GeoportalQuery(province, fuel.geoportalProduct)) }
                         BackupPrices(currentTime, answer.results ?: throw IOException("Respuesta no válida del Geoportal"))
@@ -202,6 +331,7 @@ class FuelRepositoryImpl(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
+                        websiteFailedAt[key] = currentTime
                         backup[key]
                     }
                 }
@@ -214,9 +344,14 @@ class FuelRepositoryImpl(
                 })
             }
         }
-        // With a fuel or a province missing the cheapest station could be wrong: better the saved list.
-        if (found.any { it == null }) return null
-        val entries = keys.zip(found.filterNotNull())
+        return keys.zip(found).toMap()
+    }
+
+    /** Null unless the website answered everything: with a fuel or a province missing, stations would be too. */
+    private fun fromWebsite(answers: Map<Pair<String, FuelType>, BackupPrices?>): LoadedStations? {
+        val entries = answers.mapNotNull { (key, prices) -> prices?.let { key to it } }
+        if (entries.isEmpty() || entries.size < answers.size) return null
+        val currentTime = now()
         val stations = entries
             .flatMap { (key, prices) -> prices.results.map { key.second to it } }
             .filter { (_, result) -> result.station != null && result.price != null }
@@ -253,7 +388,7 @@ class FuelRepositoryImpl(
         }
         val retryAllowed = lastAttempt?.let { currentTime - it >= 30_000L } ?: true
         // With the backup on screen, a filter does not wait for the failing service again.
-        if (cachedStations.isEmpty() && backup.isNotEmpty() && !forceRefresh) lastError?.let { throw it }
+        if (cachedStations.isEmpty() && (backup.isNotEmpty() || pastDay != null) && !forceRefresh) lastError?.let { throw it }
         if (forceRefresh || cachedStations.isEmpty() || (stale && retryAllowed)) {
             lastAttempt = currentTime
             try {
@@ -278,6 +413,7 @@ class FuelRepositoryImpl(
                 lastFetchTimestamp = currentTime
                 officialDate = response.date
                 lastError = null
+                pastDay = pastDay?.takeIf { currentTime - it.savedAt < 172_800_000L } // Ask for a newer one if needed again.
                 backup.clear() // These are newer, for the whole country.
                 runCatching { geoportalCache?.clear() }
                 warningRes = if (persisted) null else
@@ -315,14 +451,18 @@ class FuelRepositoryImpl(
             val normalizedQuery = searchQuery.trim().lowercase()
 
             // 1. Calculate distance from user GPS & map favorite status
+            val oldTimes = mutableMapOf<Long, Boolean>()
             val withDistance = loaded.stations
                 .map { station ->
                     val distance = DistanceCalculator.calculateDistanceMeters(
                         userLat, userLon,
                         station.latitude, station.longitude
                     )
+                    val times = loaded.priceTimes[station.id].orEmpty()
                     station.copy(
                         distanceMeters = distance,
+                        oldPrices = station.prices.keys.associateWith { times[it] ?: loaded.savedAt }
+                            .filterValues { time -> oldTimes.getOrPut(time) { isFromAnotherDay(time) } },
                         isFavorite = favoriteIds.contains(station.id)
                     )
                 }
@@ -356,7 +496,10 @@ class FuelRepositoryImpl(
                 }
 
             // Stations within user-selected radius (for List Mode)
-            val inRadiusStations = processedStations.filter { (it.distanceMeters ?: Double.MAX_VALUE) <= radiusMeters }
+            val inRadius = processedStations.filter { (it.distanceMeters ?: Double.MAX_VALUE) <= radiusMeters }
+            // An older price cannot be called the cheapest while others are from today.
+            val fuelsWithTodaysPrices = inRadius.flatMapTo(mutableSetOf()) { it.prices.keys - it.oldPrices.keys }
+            val inRadiusStations = inRadius.map { it.copy(notCompared = it.oldPrices.keys.intersect(fuelsWithTodaysPrices)) }
 
             val priceFuel = comparisonFuel?.takeIf { it in selectedFuels }
                 ?: FuelType.entries.firstOrNull { it in selectedFuels } ?: FuelType.default
@@ -372,7 +515,8 @@ class FuelRepositoryImpl(
             val activeFuels = if (selectedFuels.isEmpty()) FuelType.values().toSet() else selectedFuels
             val minPricePerFuel = mutableMapOf<FuelType, Double>()
             for (fuel in activeFuels) {
-                val minForFuel = inRadiusStations.mapNotNull { it.prices[fuel] }.minOrNull()
+                val minForFuel = inRadiusStations.filter { fuel !in it.notCompared }
+                    .mapNotNull { it.prices[fuel] }.minOrNull()
                 if (minForFuel != null) {
                     minPricePerFuel[fuel] = minForFuel
                 }
@@ -424,4 +568,8 @@ class FuelRepositoryImpl(
         }
     }
 
+    private companion object {
+        /** A wider query is the list of towns, not an area around the user. */
+        const val AREA_LIMIT_KM = 200.0
+    }
 }

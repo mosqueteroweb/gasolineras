@@ -211,7 +211,7 @@ fun StationDetailDialog(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = station.formattedGlpPrice,
+                            text = listOfNotNull(station.formattedGlpPrice, station.oldPriceDay(FuelType.GLP)).joinToString(" · "),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = glp.price
@@ -257,7 +257,9 @@ fun StationDetailDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val fuelName = stringResource(fuelType.nameRes)
-                            val spoken = "$fuelName: " + spokenPrice(fuelType, price)
+                            val oldDay = station.oldPriceDay(fuelType)
+                            val spokenValue = "$fuelName: " + spokenPrice(fuelType, price)
+                            val spoken = if (oldDay != null) stringResource(R.string.price_day_spoken, spokenValue, oldDay) else spokenValue
                             Text(
                                 text = fuelName,
                                 // Read as one item: "Gasolina 95 E5: 1,619 euros por litro".
@@ -268,7 +270,7 @@ fun StationDetailDialog(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = fuelType.formatPrice(price),
+                                text = listOfNotNull(fuelType.formatPrice(price), oldDay).joinToString(" · "),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = priceColor(),

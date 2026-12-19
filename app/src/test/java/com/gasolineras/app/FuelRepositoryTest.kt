@@ -2,6 +2,7 @@ package com.gasolineras.app
 
 import com.gasolineras.app.data.api.FuelApiResponse
 import com.gasolineras.app.data.api.FuelApiService
+import com.gasolineras.app.data.api.FuelHistoryService
 import com.gasolineras.app.data.api.FuelStationDto
 import com.gasolineras.app.data.api.GeoportalApi
 import com.gasolineras.app.data.api.GeoportalQuery
@@ -379,5 +380,127 @@ class FuelRepositoryTest {
         assertEquals(R.string.prices_ministry_incomplete, valdemoro(true).warningRes)
         api.fetch = { response.copy(stations = valdemoroStations()) }
         assertNull(valdemoro(true).warningRes)
+    }
+
+    private class History(var answers: Map<String, FuelApiResponse>, var fail: Boolean = false) : FuelHistoryService {
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
+        override suspend fun getStationsOn(day: String): FuelApiResponse {
+            asked += day
+            if (fail) throw IOException("history down")
+            return answers[day] ?: FuelApiResponse(day, emptyList())
+        }
+    }
+
+    @Test fun savedListWithAHoleGivesWayToThePastDayWhenEverythingFails() = runBlocking {
+        time = 1_797_722_245_000L // 20-12-2026 00:17 in Madrid, with yesterday's list still empty.
+        val file = folder.newFile("stations.json")
+        StationCache(file).write(StationCache.Snapshot(time - 20_000_000L,
+            response.copy(stations = valdemoroStations(southOnly = false))))
+        val api = Api { FuelApiResponse("now", emptyList()) }
+        val history = History(mapOf("18-12-2026" to FuelApiResponse("18/12/2026 0:00:00", valdemoroStations())))
+        suspend fun FuelRepositoryImpl.valdemoro(refresh: Boolean) = getNearbyStations(40.187, -3.675, 25.0,
+            setOf(FuelType.GLP), SortOption.CHEAPEST, forceRefresh = refresh).getOrThrow()
+        val repo = FuelRepositoryImpl(api, StationCache(file), Website(fail = true), checkArea = true, history = history) { time }
+        assertTrue(repo.valdemoro(false).refreshRequired)
+        val data = repo.valdemoro(true)
+        assertEquals(R.string.prices_from_past_day, data.warningRes)
+        assertEquals("18/12/2026 0:00:00", data.officialDate)
+        assertTrue(data.stations.any { it.latitude < 40.187 })
+        assertEquals(listOf("19-12-2026", "18-12-2026"), history.asked.toList())
+        repo.valdemoro(false)
+        time += 600_000L
+        repo.valdemoro(true)
+        assertEquals(2, history.asked.size) // 12 MB are not downloaded again on every retry.
+
+        // Reopened without connection, the complete list is the saved one.
+        history.fail = true
+        api.fetch = { throw IOException("offline") }
+        val restarted = FuelRepositoryImpl(api, StationCache(file), Website(fail = true), checkArea = true, history = history) { time }
+        assertTrue(restarted.valdemoro(false).stations.any { it.latitude < 40.187 })
+        val offline = restarted.valdemoro(true)
+        assertEquals(R.string.prices_update_failed_showing_saved, offline.warningRes)
+        assertTrue(offline.stations.any { it.latitude < 40.187 })
+        assertEquals(2, history.asked.size)
+
+        api.fetch = { response.copy(stations = valdemoroStations()) }
+        assertNull(repo.valdemoro(true).warningRes)
+    }
+
+    @Test fun pastDayServesAFirstInstallButNeverReplacesACompleteSavedList() = runBlocking {
+        val api = Api { throw IOException("timeout") }
+        val history = History(emptyMap())
+        val first = FuelRepositoryImpl(api, null, Website(fail = true), history = history) { time }
+        assertTrue(first.near().isFailure)
+        assertEquals(4, history.asked.size)
+        assertTrue(first.near(refresh = true).isFailure)
+        assertEquals(4, history.asked.size) // Nor are failures repeated at once.
+        time += 120_000L
+        history.answers = history.asked.associateWith { response }
+        assertEquals(R.string.prices_from_past_day, first.near(refresh = true).getOrThrow().warningRes)
+        assertEquals(R.string.prices_from_past_day, first.near().getOrThrow().warningRes)
+
+        val asked = history.asked.size
+        api.fetch = { response }
+        val saved = FuelRepositoryImpl(api, null, Website(fail = true), history = history) { time }
+        saved.near().getOrThrow()
+        api.fetch = { FuelApiResponse("now", emptyList()) }
+        assertEquals(R.string.prices_ministry_empty, saved.near(refresh = true).getOrThrow().warningRes)
+        assertEquals(asked, history.asked.size)
+    }
+
+    @Test fun partialWebsiteGoesOnTopOfThePastDayAndOnlyTodaysPricesWinTheTrophy() = runBlocking {
+        time = 1_797_762_000_000L // 20-12-2026 11:20 in Madrid.
+        fun madridStation(id: String, glp: String) = station(id, "40,416775", "-3,703790", glp).copy(cp = "28001")
+        val past = listOf(madridStation("madrid", "0,95"), madridStation("cheapBefore", "0,80"), madridStation("closed", "0,70"))
+        val history = History(mapOf("19-12-2026" to FuelApiResponse("19/12/2026 0:00:00", past)))
+        fun result(id: String, price: Double) = GeoportalResult(price, GeoportalStation(id, "REPSOL", "Calle", "28001",
+            "Madrid", "MADRID", "L-D: 24H", 40.416775, -3.703790, "P", "D", "20/12/2026", "11:00"))
+        var answered = "1" // First the website only knows about petrol 95.
+        val site = object : GeoportalApi {
+            override suspend fun search(query: GeoportalQuery): GeoportalResponse {
+                if (query.product != answered) throw IOException("503")
+                return GeoportalResponse(if (query.province != "28") emptyList() else
+                    listOf(result("madrid", 1.01), result("cheapBefore", 1.02), result("new", 1.03)))
+            }
+        }
+        val both = setOf(FuelType.GLP, FuelType.GASOLINA_95_E5)
+        fun repo() = FuelRepositoryImpl(Api { FuelApiResponse("now", emptyList()) }, null, site, history = history) { time }
+        suspend fun FuelRepositoryImpl.ask(fuels: Set<FuelType>) =
+            getNearbyStations(40.416775, -3.703790, 3.0, fuels, SortOption.CHEAPEST, forceRefresh = true).getOrThrow()
+
+        val petrol = repo().ask(both)
+        assertEquals(R.string.prices_partly_from_geoportal, petrol.warningRes)
+        // «closed» no longer sells petrol 95 and «new» has no LPG price, so neither sells both.
+        assertEquals(setOf("madrid", "cheapBefore"), petrol.stations.map { it.id }.toSet())
+        val first = petrol.stations.first { it.id == "madrid" }
+        assertEquals(1.01, first.prices[FuelType.GASOLINA_95_E5]!!, 0.0001)
+        assertNull(first.oldPriceDay(FuelType.GASOLINA_95_E5))
+        assertEquals("19/12", first.oldPriceDay(FuelType.GLP))
+        // Every LPG price is old, so the cheapest of them still gets the trophy.
+        assertEquals(listOf("cheapBefore"), petrol.stations.filter { it.isCheapestFor(FuelType.GLP, petrol.minPricePerFuel) }.map { it.id })
+
+        answered = "17"
+        val lpg = repo().ask(both)
+        assertEquals(setOf("madrid", "cheapBefore"), lpg.stations.map { it.id }.toSet())
+        assertEquals(1.01, lpg.minPricePerFuel[FuelType.GLP]!!, 0.0001)
+        assertTrue(lpg.stations.all { it.oldPriceDay(FuelType.GASOLINA_95_E5) == "19/12" })
+    }
+
+    @Test fun olderPriceDoesNotBeatTodaysInAnotherProvince() = runBlocking {
+        time = 1_797_762_000_000L
+        val toledo = station("toledo", "40,20", "-3,70", "0,50").copy(cp = "45001")
+        val madridSouth = station("south", "40,21", "-3,70", "0,95").copy(cp = "28300")
+        val history = History(mapOf("19-12-2026" to FuelApiResponse("19/12/2026 0:00:00", listOf(toledo, madridSouth))))
+        val site = object : GeoportalApi {
+            override suspend fun search(query: GeoportalQuery): GeoportalResponse {
+                if (query.province != "28") throw IOException("503")
+                return GeoportalResponse(listOf(GeoportalResult(0.91, GeoportalStation("south", "REPSOL", "Calle", "28300",
+                    "Aranjuez", "MADRID", "L-D: 24H", 40.21, -3.70, "P", "D", "20/12/2026", "11:00"))))
+            }
+        }
+        val data = FuelRepositoryImpl(Api { FuelApiResponse("now", emptyList()) }, null, site, history = history) { time }
+            .getNearbyStations(40.19, -3.70, 10.0, setOf(FuelType.GLP), SortOption.CHEAPEST, forceRefresh = true).getOrThrow()
+        assertEquals(listOf("toledo", "south"), data.stations.map { it.id })
+        assertEquals(listOf("south"), data.stations.filter { it.isCheapestFor(FuelType.GLP, data.minPricePerFuel) }.map { it.id })
     }
 }

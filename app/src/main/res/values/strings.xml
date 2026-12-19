@@ -190,5 +190,9 @@
     <string name="prices_ministry_empty_no_saved">El Ministerio está renovando los precios y ahora no los da. Gass lo sigue intentando solo.</string>
     <string name="prices_from_geoportal">El servicio de precios del Ministerio está fallando. Estos son los de su web, el Geoportal.</string>
     <string name="prices_ministry_incomplete">El Ministerio está dando la lista incompleta. Pueden faltar gasolineras o precios recientes.</string>
+    <string name="prices_from_past_day">El Ministerio no está dando los precios de hoy. Estos son los de su última lista completa, con su fecha.</string>
+    <string name="prices_partly_from_geoportal">El Ministerio y su web responden solo a medias. Los precios que no son de hoy llevan su fecha.</string>
+    <string name="price_day_spoken">%1$s, precio del %2$s</string>
+    <string name="price_today">hoy</string>
     <string name="prices_from_geoportal_saved">No se han podido actualizar los precios. Se muestran los últimos guardados del Geoportal.</string>
 </resources>

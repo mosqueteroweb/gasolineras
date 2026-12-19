@@ -201,7 +201,7 @@ fun StationMapView(
             factory.fromBitmap((MapMarkerHelper.createGasStationMarker(context, color, listOf("🏆","📍","⛽")[i]) as BitmapDrawable).bitmap)
         }
         displayed.forEach { station ->
-            val cheapest = selectedFuels.any { fuel -> station.prices[fuel]?.let { it <= (minPricePerFuel[fuel] ?: -1.0) } == true }
+            val cheapest = selectedFuels.any { station.isCheapestFor(it, minPricePerFuel) }
             val icon = if (cheapest) icons[0] else if (station.id == nearest) icons[1] else icons[2]
             val marker = ready.addMarker(MarkerOptions().position(LatLng(station.latitude, station.longitude))
                 .title(station.cleanBrand).snippet(selectedFuels.mapNotNull { fuel -> station.prices[fuel]?.let { "${context.getString(fuel.shortNameRes)}: ${fuel.formatPrice(it)}" } }.joinToString(" · "))

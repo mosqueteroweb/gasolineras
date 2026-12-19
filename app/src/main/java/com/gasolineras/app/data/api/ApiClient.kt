@@ -100,6 +100,8 @@ object ApiClient {
 
     val geoportalApi: GeoportalApi by lazy { createService("https://geoportalgasolineras.es/geoportal/rest/") }
 
+    val fuelHistoryService: FuelHistoryService by lazy { createService(PRIMARY_BASE_URL) }
+
     val fuelApiService: FuelApiService by lazy {
         FallbackFuelApiService(
             listOf(

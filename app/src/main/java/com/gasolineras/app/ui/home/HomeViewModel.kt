@@ -44,7 +44,8 @@ class HomeViewModel @JvmOverloads constructor(
         geoportalCache = GeoportalCache(File(application.filesDir, "geoportal-v1.json")),
         visibleFuels = UserPreferencesManager(application)::getVisibleFuels,
         minimumStations = 9_000, // Spain has some 11,500.
-        checkArea = true
+        checkArea = true,
+        history = ApiClient.fuelHistoryService
     ),
     private val locationClient: LocationProvider = LocationClient(application)
 ) : AndroidViewModel(application) {
@@ -447,7 +448,9 @@ class HomeViewModel @JvmOverloads constructor(
                     onMinistryAnswer(
                         empty = data.warningRes == R.string.prices_ministry_empty,
                         slowly = data.warningRes in setOf(R.string.prices_from_geoportal,
-                            R.string.prices_from_geoportal_saved, R.string.prices_ministry_incomplete)
+                            R.string.prices_from_geoportal_saved, R.string.prices_ministry_incomplete),
+                        missingPrices = data.warningRes in setOf(R.string.prices_from_past_day,
+                            R.string.prices_partly_from_geoportal)
                     )
                 },
                 onFailure = { error ->
@@ -465,16 +468,18 @@ class HomeViewModel @JvmOverloads constructor(
 
     /**
      * An empty answer is tiny, so asking again until the prices return is cheap. An incomplete one
-     * takes several megabytes, so then, or with the backup already on screen, Gass waits ten minutes.
+     * takes several megabytes, so then, or with the backup already on screen, Gass waits ten minutes;
+     * five if some prices on screen are from another day.
      */
-    private fun onMinistryAnswer(empty: Boolean, slowly: Boolean = false) {
-        if (!empty && !slowly) {
+    private fun onMinistryAnswer(empty: Boolean, slowly: Boolean = false, missingPrices: Boolean = false) {
+        if (!empty && !slowly && !missingPrices) {
             ministryRetryJob?.cancel()
             ministryRetries = 0
         } else if (ministryRetryJob?.isActive != true) {
             ministryRetryJob = viewModelScope.launch {
                 delay(ministryRetryMillis * when {
                     slowly -> 20
+                    missingPrices -> 10
                     ministryRetries < QUICK_MINISTRY_RETRIES -> 1
                     else -> 4
                 })
