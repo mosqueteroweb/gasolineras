@@ -220,7 +220,7 @@ fun StationCard(
                             color = cheapestHighlight().label,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
@@ -266,18 +266,20 @@ fun StationCard(
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(
+                                BasicText(
                                     text = when {
                                         isCheapestThisFuel -> "🏆 $label"
                                         isGLP -> "🟢 $label"
                                         else -> label
                                     },
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 2,
-                                    textAlign = TextAlign.Center,
+                                    style = TextStyle(
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        color = highlight?.label ?: MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    color = highlight?.label ?: MaterialTheme.colorScheme.onSurfaceVariant
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 10.5.sp)
                                 )
                                 // One line that shrinks with large text, instead of splitting "€/" and "L".
                                 BasicText(

@@ -43,7 +43,8 @@ class HomeViewModel @JvmOverloads constructor(
         geoportal = ApiClient.geoportalApi,
         geoportalCache = GeoportalCache(File(application.filesDir, "geoportal-v1.json")),
         visibleFuels = UserPreferencesManager(application)::getVisibleFuels,
-        minimumStations = 9_000 // Spain has some 11,500.
+        minimumStations = 9_000, // Spain has some 11,500.
+        checkArea = true
     ),
     private val locationClient: LocationProvider = LocationClient(application)
 ) : AndroidViewModel(application) {

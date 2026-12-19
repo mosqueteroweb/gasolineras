@@ -20,6 +20,7 @@ import com.gasolineras.app.domain.model.SortOption
 import com.gasolineras.app.ui.home.HomeUiState
 import com.gasolineras.app.ui.home.HomeViewModel
 
+@OptIn(ExperimentalLayoutApi::class)
 /** One scrolling surface keeps stations reachable in landscape and with large text. */
 @Composable
 fun StationListContent(
@@ -37,14 +38,16 @@ fun StationListContent(
         item("location") { HomeStatus(state, onLocationAction, { viewModel.onRefresh() }, showPriceInfo = false) }
         item("fuels") { FuelTypeSelector(state.selectedFuels, viewModel::onToggleFuel, state.visibleFuels) }
         item("sorting") {
-            Row(
+            // The button drops to its own line when both do not fit, instead of squeezing the count.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(if (state.isLoading) stringResource(R.string.list_searching) else if (state.stations.size == 1)
                         stringResource(R.string.list_found_one) else stringResource(R.string.list_found_many, state.stations.size),
-                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+                    modifier = Modifier.padding(end = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
                 val comparisonFuel = stringResource(state.comparisonFuel.shortNameRes)
                 val sortDescription = if (state.selectedSort == SortOption.CHEAPEST)
                     stringResource(R.string.sort_by_price_a11y, comparisonFuel)
@@ -55,7 +58,7 @@ fun StationListContent(
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.widthIn(max = 220.dp).heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                         .semantics {
                             contentDescription = sortDescription
                         }

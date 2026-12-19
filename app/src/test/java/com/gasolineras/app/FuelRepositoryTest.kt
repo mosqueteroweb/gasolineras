@@ -345,4 +345,39 @@ class FuelRepositoryTest {
         repo.clearCache()
         assertTrue(GeoportalCache(file).read().isEmpty())
     }
+
+    /** Every station the grid knows of within 30 km of Valdemoro, at the centre of its cell. */
+    private fun valdemoroStations(southOnly: Boolean? = null) = ProvinceGrid.countsNear(40.187, -3.675, 30.0)
+        .filter { (cell, _) -> southOnly == null || (cell.first < 402) == southOnly }
+        .flatMap { (cell, count) -> List(count) { index ->
+            station("${cell.first}/${cell.second}/$index", "${cell.first / 10.0 + 0.05}", "${cell.second / 10.0 + 0.05}")
+                .copy(precioDiesel = "1,40")
+        } }
+
+    @Test fun aHoleAroundTheUserIsNoticed() {
+        val all = valdemoroStations().mapNotNull { it.toDomain() }
+        assertFalse(ProvinceGrid.hasHoleNear(all, 40.187, -3.675, 25.0))
+        assertFalse(ProvinceGrid.hasHoleNear(all.filterIndexed { index, _ -> index % 20 != 0 }, 40.187, -3.675, 25.0))
+        val north = valdemoroStations(southOnly = false).mapNotNull { it.toDomain() }
+        assertTrue(ProvinceGrid.hasHoleNear(north, 40.187, -3.675, 25.0))
+        assertTrue(ProvinceGrid.hasHoleNear(north, 40.187, -3.675, 3.0))
+        assertFalse(ProvinceGrid.hasHoleNear(north, 48.8566, 2.3522, 25.0)) // Outside Spain nothing is missing.
+    }
+
+    @Test fun listWithAHoleNearbyGivesWayToTheWebsiteEvenIfItWasSavedBefore() = runBlocking {
+        val cache = StationCache(folder.newFile("stations.json"))
+        val north = response.copy(stations = valdemoroStations(southOnly = false))
+        cache.write(StationCache.Snapshot(time, north))
+        val api = Api { north }
+        val site = Website()
+        val repo = FuelRepositoryImpl(api, cache, site, checkArea = true) { time }
+        suspend fun valdemoro(refresh: Boolean) = repo.getNearbyStations(40.187, -3.675, 25.0, setOf(FuelType.GLP),
+            SortOption.CHEAPEST, forceRefresh = refresh).getOrThrow()
+        assertEquals(R.string.prices_from_geoportal, valdemoro(false).warningRes)
+        site.fail = true
+        time += 3_600_000L
+        assertEquals(R.string.prices_ministry_incomplete, valdemoro(true).warningRes)
+        api.fetch = { response.copy(stations = valdemoroStations()) }
+        assertNull(valdemoro(true).warningRes)
+    }
 }

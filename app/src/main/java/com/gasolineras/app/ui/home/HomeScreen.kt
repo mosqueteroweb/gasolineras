@@ -80,6 +80,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -128,6 +129,10 @@ internal data class MapEmptyBannerState(
         if (dismissed) copy(dismissed = false) else this
 }
 
+/** The list needs about a phone's width, more with large text, but leaves the map almost half. */
+internal fun listPaneShare(screenWidthDp: Int, fontScale: Float): Float =
+    (360f * fontScale.coerceAtLeast(1f) / screenWidthDp).coerceIn(0.42f, 0.54f)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -137,8 +142,11 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // Inner screen of a foldable, tablets and landscape: list and map side by side.
-    val isTwoPane = LocalConfiguration.current.screenWidthDp >= 600
+    // Inner screen of a foldable, tablets and landscape: list and map at once.
+    val configuration = LocalConfiguration.current
+    val isTwoPane = configuration.screenWidthDp >= 600
+    // Taller than wide, two columns are too narrow: the map goes above the list.
+    val isStacked = isTwoPane && configuration.screenHeightDp > configuration.screenWidthDp
     val showsMap = state.isMapView || isTwoPane
     var isSearchExpanded by remember { mutableStateOf(false) }
     var mapCenterTrigger by remember { mutableIntStateOf(0) }
@@ -487,7 +495,9 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize()
                     )
 
-                    Surface(modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp), color = MaterialTheme.colorScheme.surface) {
+                    Surface(modifier = Modifier.align(Alignment.BottomStart)
+                        // Clear of the two round buttons at the other end.
+                        .padding(start = 8.dp, end = 148.dp, bottom = 8.dp), color = MaterialTheme.colorScheme.surface) {
                         TextButton(onClick = { NavigationHelper.openLink(context, "https://www.openstreetmap.org/copyright") }) {
                             Text("© OpenStreetMap contributors", fontSize = 10.sp)
                         }
@@ -670,12 +680,20 @@ fun HomeScreen(
                 }
             }
             when {
-                isTwoPane -> Row(modifier = Modifier.fillMaxSize()) {
+                isStacked -> Column(modifier = Modifier.fillMaxSize()) {
+                    mapPane(Modifier.weight(0.42f).fillMaxWidth(), false)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     StationListContent(state, viewModel, onRequestLocationPermission,
                         onNavigate = { NavigationHelper.navigateToStation(context, it) },
-                        modifier = Modifier.weight(0.42f))
+                        modifier = Modifier.weight(0.58f))
+                }
+                isTwoPane -> Row(modifier = Modifier.fillMaxSize()) {
+                    val listShare = listPaneShare(configuration.screenWidthDp, configuration.fontScale)
+                    StationListContent(state, viewModel, onRequestLocationPermission,
+                        onNavigate = { NavigationHelper.navigateToStation(context, it) },
+                        modifier = Modifier.weight(listShare))
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    mapPane(Modifier.weight(0.58f).fillMaxHeight(), false)
+                    mapPane(Modifier.weight(1f - listShare).fillMaxHeight(), false)
                 }
                 state.isMapView -> mapPane(Modifier.fillMaxSize(), true)
                 else -> StationListContent(state, viewModel, onRequestLocationPermission,

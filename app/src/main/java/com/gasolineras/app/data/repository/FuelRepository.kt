@@ -81,6 +81,8 @@ class FuelRepositoryImpl(
     private val visibleFuels: () -> Collection<FuelType> = { emptyList() },
     /** A national list shorter than this is not trusted to know which station is the cheapest. */
     private val minimumStations: Int = 0,
+    /** Also compare the list with the stations known to exist around the user. */
+    private val checkArea: Boolean = false,
     private val now: () -> Long = System::currentTimeMillis
 ) : FuelRepository {
 
@@ -162,8 +164,14 @@ class FuelRepositoryImpl(
         val failed = saved.warning == R.string.prices_ministry_empty ||
             saved.warning == R.string.prices_ministry_incomplete ||
             saved.warning == R.string.prices_update_failed_showing_saved
+        // A long national list can still lack half the stations of one area, wherever it was saved.
+        // Choosing a town asks for the whole country at once: that is not an area to check.
+        val hole = checkArea && !failed && radiusKm <= 200.0 &&
+            ProvinceGrid.hasHoleNear(saved.stations, latitude, longitude, radiusKm)
         when {
             failed -> loadBackup(latitude, longitude, radiusKm, selectedFuels)
+            hole && !saved.refreshRequired -> loadBackup(latitude, longitude, radiusKm, selectedFuels)
+                ?: saved.copy(warning = R.string.prices_ministry_incomplete)
             // Just opened: the website's saved prices may be newer than the saved national list.
             saved.refreshRequired -> loadBackup(latitude, longitude, radiusKm, selectedFuels, onlySaved = true)
                 ?.takeIf { it.savedAt > saved.savedAt }?.copy(warning = saved.warning, refreshRequired = true)

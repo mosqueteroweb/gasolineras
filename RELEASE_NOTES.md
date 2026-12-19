@@ -1,13 +1,9 @@
-# Gass 2.4.0 — precios aunque falle el Ministerio
+# Gass 2.4.1 — las gasolineras que faltaban
 
-**Autor: Mosqueteroweb. Versión Android: 2.4.0 / 45.**
+**Autor: Mosqueteroweb. Versión Android: 2.4.1 / 46.**
 
-- **Plan B**: si el servicio de precios del Ministerio falla, Gass los toma de su web oficial, el Geoportal, y te lo dice arriba de la lista.
-- **También sin cobertura**: los precios del Geoportal se guardan en el móvil y siguen ahí al volver a abrir Gass.
-- **Listas a medias**: Gass detecta cuando faltan gasolineras, para no señalar como más barata una que no lo es.
-- **Se reintenta solo**: vuelve al servicio de siempre cuando se recupera, sin que tengas que pulsar otra vez.
-- **En marcha también**: moverte mientras se descargan los precios ya no reinicia la descarga.
+- **Sin huecos en tu zona**: si a la lista del Ministerio le faltan gasolineras cerca de ti, Gass lo detecta y toma los precios del Geoportal.
+- **Plegables en vertical**: el mapa va arriba y la lista debajo, a todo el ancho.
+- **Letra grande**: en horizontal la lista se ensancha, y los botones y carburantes ya no salen cortados.
 
-**Validación:** [VALIDACION.md](https://github.com/mosqueteroweb/gasolineras/blob/v2.4.0/revisiones/2.4.0/VALIDACION.md).
-
-**Comprobación local:** pruebas unitarias e instrumentadas correctas y lint sin errores. Se instala encima de la 2.3.1 conservando datos.
+**Validación:** [VALIDACION.md](https://github.com/mosqueteroweb/gasolineras/blob/v2.4.1/revisiones/2.4.1/VALIDACION.md).
