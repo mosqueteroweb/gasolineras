@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2.4.3 — 22 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** Los filtros, el radio y los cambios de posición se aplican al momento a los precios ya cargados, sin esperar a que termine la descarga. Al abrir, los precios guardados se muestran siempre mientras llegan los nuevos. El verde queda reservado para la más barata, los avisos son más cortos y la leyenda del mapa coincide con sus marcadores. La publicación comprueba el certificado de firma. Versión Android 2.4.3 / código 48. [Validación](revisiones/2.4.3/VALIDACION.md).
+
 ## 2.4.2 — 20 de diciembre de 2026
 
 **Autor público: Mosqueteroweb.** Si falla el servicio de precios del Ministerio, Gass toma las gasolineras de su última lista completa y les pone encima los precios de hoy que dé el Geoportal, aunque responda a medias. Los precios de otro día llevan su fecha y no se llevan el trofeo de «más barata» si hay alguno de hoy. La lista completa se guarda en el móvil. Versión Android 2.4.2 / código 47. [Validación](revisiones/2.4.2/VALIDACION.md).

@@ -110,7 +110,7 @@ fun MapLegendCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // 2. Nearest station (Orange lightning)
+            // 2. Nearest station (orange pin)
             LegendItemRow(
                 badge = {
                     Surface(
@@ -119,7 +119,7 @@ fun MapLegendCard(
                         modifier = Modifier.size(28.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("⚡", fontSize = 13.sp)
+                            Text("📍", fontSize = 13.sp)
                         }
                     }
                 },
@@ -129,31 +129,7 @@ fun MapLegendCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // 3. GLP Station (Teal G)
-            LegendItemRow(
-                badge = {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xFF00695C),
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                "G",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                    }
-                },
-                title = stringResource(R.string.legend_glp),
-                description = stringResource(R.string.legend_glp_desc)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // 4. Standard station (Blue gas pump)
+            // 3. Standard station (Blue gas pump)
             LegendItemRow(
                 badge = {
                     Surface(

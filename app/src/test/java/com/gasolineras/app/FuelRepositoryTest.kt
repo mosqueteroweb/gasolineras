@@ -503,4 +503,59 @@ class FuelRepositoryTest {
         assertEquals(listOf("toledo", "south"), data.stations.map { it.id })
         assertEquals(listOf("south"), data.stations.filter { it.isCheapestFor(FuelType.GLP, data.minPricePerFuel) }.map { it.id })
     }
+
+    @Test fun loadedPricesAnswerANewFilterWhileTheListDownloads() = runBlocking {
+        val gate = CompletableDeferred<FuelApiResponse>()
+        val api = Api { response }
+        val repo = FuelRepositoryImpl(api) { time }
+        suspend fun loaded(lat: Double, lon: Double) = repo.getNearbyStations(lat, lon, 10.0, setOf(FuelType.GASOLINA_95_E5),
+            SortOption.CHEAPEST, onlyLoaded = true)
+        assertTrue(loaded(40.416775, -3.703790).isFailure)
+        assertEquals(0, api.calls.get())
+        repo.near().getOrThrow()
+        api.fetch = { gate.await() }
+        val refresh = async { repo.near(refresh = true) }
+        while (api.calls.get() < 2) delay(5)
+        kotlinx.coroutines.withTimeout(2_000) {
+            assertEquals(listOf("barcelona"), loaded(41.3874, 2.1686).getOrThrow().stations.map { it.id })
+        }
+        assertTrue(refresh.isActive)
+        gate.complete(response)
+        assertEquals(listOf("madrid"), refresh.await().getOrThrow().stations.map { it.id })
+        assertEquals(2, api.calls.get())
+        repo.clearCache()
+        assertTrue(loaded(40.416775, -3.703790).isFailure)
+    }
+
+    @Test fun loadedWebsitePricesDoNotAnswerForOtherProvincesOrFuels() = runBlocking {
+        val site = object : GeoportalApi {
+            override suspend fun search(query: GeoportalQuery) = GeoportalResponse(if (query.province != "28") emptyList() else
+                listOf(GeoportalResult(0.9, GeoportalStation("madrid", "REPSOL", "Calle", "28001", "Madrid", "MADRID",
+                    "L-D: 24H", 40.416775, -3.703790, "P", "D", "20/12/2026", "11:00"))))
+        }
+        val repo = FuelRepositoryImpl(Api { throw IOException("503") }, null, site) { time }
+        repo.getNearbyStations(40.416775, -3.703790, 3.0, setOf(FuelType.GLP), SortOption.CHEAPEST).getOrThrow()
+        suspend fun loaded(lat: Double, lon: Double, fuel: FuelType) =
+            repo.getNearbyStations(lat, lon, 3.0, setOf(fuel), SortOption.CHEAPEST, onlyLoaded = true)
+        assertEquals(1, loaded(40.416775, -3.703790, FuelType.GLP).getOrThrow().stations.size)
+        assertTrue(loaded(40.416775, -3.703790, FuelType.GASOLEO_A).isFailure)
+        assertTrue(loaded(41.3874, 2.1686, FuelType.GLP).isFailure)
+    }
+
+    @Test fun savedPricesAreOfferedUntilADownloadIsTried() = runBlocking {
+        val cache = StationCache(folder.newFile("stations.json"))
+        FuelRepositoryImpl(Api { response }, cache) { time }.near().getOrThrow()
+        time += 3 * 3_600_000L
+        val api = Api { response }
+        val repo = FuelRepositoryImpl(api, cache) { time }
+        repeat(2) { // The answer of the first one is lost when a second query replaces it.
+            val data = repo.near().getOrThrow()
+            assertTrue(data.refreshRequired)
+            assertEquals(listOf("madrid"), data.stations.map { it.id })
+        }
+        assertEquals(0, api.calls.get())
+        assertFalse(repo.near(refresh = true).getOrThrow().refreshRequired)
+        assertFalse(repo.near().getOrThrow().refreshRequired)
+        assertEquals(1, api.calls.get())
+    }
 }

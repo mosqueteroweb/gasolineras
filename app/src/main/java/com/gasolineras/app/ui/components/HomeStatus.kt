@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.Modifier
@@ -82,10 +86,13 @@ fun HomeStatus(
                 Text(stringResource(R.string.status_publication_old), style = MaterialTheme.typography.bodySmall)
             }
             state.dataWarning?.takeIf { showWarning }?.let { warning ->
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(warning), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
-                    TextButton(onClick = onRetry, enabled = !state.isRefreshing) { Text(stringResource(R.string.action_retry)) }
+                    // An icon, so that large text does not leave the message half the width.
+                    IconButton(onClick = onRetry, enabled = !state.isRefreshing) {
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.action_retry))
+                    }
                 }
             }
         }

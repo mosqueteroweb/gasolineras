@@ -79,8 +79,8 @@ class MapInformationControlTest {
         launch()
         compose.runOnIdle { state.value = state.value.copy(dataWarning = R.string.prices_update_failed_showing_saved) }
         open()
-        compose.onNodeWithText("No se han podido actualizar los precios. Se muestran datos guardados.").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Reintentar").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("No se han podido actualizar. Son los precios guardados.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Reintentar").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Información de ubicación y precios").performClick()
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithContentDescription("Cerrar información").assertDoesNotExist()

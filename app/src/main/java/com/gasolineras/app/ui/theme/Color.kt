@@ -36,10 +36,10 @@ fun cheapestHighlight(): PriceHighlightColors = if (isAppInDarkTheme())
     PriceHighlightColors(Color(0xFF1E3B22), Color(0xFFC8E6C9), Color(0xFFA5D6A7))
 else PriceHighlightColors(Color(0xFFC8E6C9), Color(0xFF1B5E20), Color(0xFF1B5E20))
 
+/** Neutral on purpose: a green tile always means the cheapest price. */
 @Composable
-fun glpHighlight(): PriceHighlightColors = if (isAppInDarkTheme())
-    PriceHighlightColors(Color(0xFF123A37), Color(0xFFB2DFDB), Color(0xFF80CBC4))
-else PriceHighlightColors(Color(0xFFE0F2F1), Color(0xFF004D40), Color(0xFF00695C))
+fun glpHighlight(): PriceHighlightColors = PriceHighlightColors(
+    MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, priceColor())
 
 /** Regular prices: the primary blue only reaches 3:1 on the price tiles, below the 4.5:1 that small text needs. */
 @Composable

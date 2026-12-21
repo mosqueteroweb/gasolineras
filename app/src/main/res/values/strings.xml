@@ -66,8 +66,6 @@
     <string name="legend_cheapest">Más barata</string>
     <string name="legend_cheapest_desc">Precio mínimo en la zona seleccionada</string>
     <string name="legend_close">Cerrar leyenda</string>
-    <string name="legend_glp">Con GLP (Autogás)</string>
-    <string name="legend_glp_desc">Dispone de Autogás GLP para repostar</string>
     <string name="legend_nearest">Más cercana</string>
     <string name="legend_nearest_desc">La más próxima a tu ubicación GPS</string>
     <string name="legend_radius">Radio activo (%1$d km)</string>
@@ -122,8 +120,8 @@
     <string name="prices_clear_failed">No se pudieron borrar los precios guardados.</string>
     <string name="prices_cleared">Precios borrados. Pulsa Reintentar para consultarlos de nuevo.</string>
     <string name="prices_load_failed">No se han podido consultar los precios. Comprueba tu conexión y vuelve a intentarlo.</string>
-    <string name="prices_showing_saved_while_updating">Se muestran datos guardados mientras se intenta actualizar los precios.</string>
-    <string name="prices_update_failed_showing_saved">No se han podido actualizar los precios. Se muestran datos guardados.</string>
+    <string name="prices_showing_saved_while_updating">Actualizando… Mientras, precios guardados.</string>
+    <string name="prices_update_failed_showing_saved">No se han podido actualizar. Son los precios guardados.</string>
     <string name="prices_updated_not_saved">Precios actualizados, pero no se han podido guardar para usarlos sin conexión.</string>
     <string name="radius_a11y">Radio de búsqueda: %1$d km. Cambiar radio</string>
     <string name="radius_label">Radio:</string>
@@ -186,13 +184,13 @@
     <string name="view_map">Ver mapa</string>
     <string name="outside_spain">Gass solo tiene gasolineras de España. La más cercana está a %1$s.</string>
     <string name="outside_spain_hint">Gass solo tiene gasolineras de España (península, Baleares, Canarias, Ceuta y Melilla).</string>
-    <string name="prices_ministry_empty">El Ministerio está renovando los precios y ahora no los da. Se muestran los guardados; Gass lo sigue intentando solo.</string>
+    <string name="prices_ministry_empty">El Ministerio está renovando los precios. Son los guardados.</string>
     <string name="prices_ministry_empty_no_saved">El Ministerio está renovando los precios y ahora no los da. Gass lo sigue intentando solo.</string>
-    <string name="prices_from_geoportal">El servicio de precios del Ministerio está fallando. Estos son los de su web, el Geoportal.</string>
-    <string name="prices_ministry_incomplete">El Ministerio está dando la lista incompleta. Pueden faltar gasolineras o precios recientes.</string>
-    <string name="prices_from_past_day">El Ministerio no está dando los precios de hoy. Estos son los de su última lista completa, con su fecha.</string>
-    <string name="prices_partly_from_geoportal">El Ministerio y su web responden solo a medias. Los precios que no son de hoy llevan su fecha.</string>
+    <string name="prices_from_geoportal">Falla el servicio del Ministerio. Precios de su web, el Geoportal.</string>
+    <string name="prices_ministry_incomplete">Lista del Ministerio incompleta: pueden faltar gasolineras.</string>
+    <string name="prices_from_past_day">El Ministerio no da los precios de hoy. Son los últimos, con su fecha.</string>
+    <string name="prices_partly_from_geoportal">El Ministerio responde a medias. Los precios de otro día llevan fecha.</string>
     <string name="price_day_spoken">%1$s, precio del %2$s</string>
     <string name="price_today">hoy</string>
-    <string name="prices_from_geoportal_saved">No se han podido actualizar los precios. Se muestran los últimos guardados del Geoportal.</string>
+    <string name="prices_from_geoportal_saved">Sin precios nuevos. Son los últimos del Geoportal.</string>
 </resources>

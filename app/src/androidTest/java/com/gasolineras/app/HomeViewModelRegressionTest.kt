@@ -64,9 +64,11 @@ class HomeViewModelRegressionTest {
             NearbyStationsResult(emptyList(), emptyList(), null, null, null,
                 emptyMap(), radius.toInt(), savedAtMillis = 1000L)
         }
+        var loaded: (Double) -> NearbyStationsResult? = { null }
         override suspend fun getNearbyStations(userLat: Double, userLon: Double, radiusKm: Double,
             selectedFuels: Set<FuelType>, sortOption: SortOption, searchQuery: String,
-            onlyFavorites: Boolean, favoriteIds: Set<String>, forceRefresh: Boolean, comparisonFuel: FuelType?): Result<NearbyStationsResult> {
+            onlyFavorites: Boolean, favoriteIds: Set<String>, forceRefresh: Boolean, comparisonFuel: FuelType?, onlyLoaded: Boolean): Result<NearbyStationsResult> {
+            if (onlyLoaded) return loaded(radiusKm)?.let { Result.success(it) } ?: Result.failure(java.io.IOException("not loaded"))
             calls++
             latestLatitude = userLat
             return Result.success(load(radiusKm))
@@ -192,6 +194,22 @@ class HomeViewModelRegressionTest {
         releaseFirst.complete(Unit)
         instrumentation.waitForIdleSync()
         main { assertEquals(25.0, vm.uiState.value.minPrice!!, 0.0) }
+    }
+
+    @Test fun newFilterIsShownWhilePricesStillDownload() {
+        create()
+        await { vm.uiState.value.savedAtMillis == 1000L }
+        val normal = repo.load
+        val download = CompletableDeferred<Unit>()
+        fun result(radius: Double, price: Double) =
+            NearbyStationsResult(emptyList(), emptyList(), price, null, null, emptyMap(), radius.toInt(), savedAtMillis = 1000L)
+        repo.load = { radius -> download.await(); normal(radius).copy(minPrice = 2.0) }
+        repo.loaded = { radius -> result(radius, radius) }
+        main { vm.onRefresh(); vm.onRadiusSelected(25.0) }
+        await { vm.uiState.value.minPrice == 25.0 }
+        main { assertTrue(vm.uiState.value.isRefreshing) }
+        download.complete(Unit)
+        await { vm.uiState.value.minPrice == 2.0 && !vm.uiState.value.isRefreshing }
     }
 
     @Test fun manualReferenceSurvivesGpsAndCanBeReplacedByAnotherCity() {

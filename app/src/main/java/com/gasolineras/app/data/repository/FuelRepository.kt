@@ -57,6 +57,9 @@ data class NearbyStationsResult(
 /** The Ministry answered «OK» with no stations, as it does for minutes while it renews its prices. */
 class MinistryEmptyException : IOException("La lista del Ministerio está vacía.")
 
+/** Nothing in memory answers this query: only the network or the disk can. */
+class NotLoadedYetException : IOException("Todavía no hay datos cargados para esta zona.")
+
 /** The Ministry left out a good part of the stations, as it did on 19-12-2026: 6,023 of some 11,500. */
 class MinistryIncompleteException : IOException("La lista del Ministerio está incompleta.")
 
@@ -73,7 +76,9 @@ interface FuelRepository {
         onlyFavorites: Boolean = false,
         favoriteIds: Set<String> = emptySet(),
         forceRefresh: Boolean = false,
-        comparisonFuel: FuelType? = null
+        comparisonFuel: FuelType? = null,
+        /** Answer at once from what is in memory, without waiting for a download that may be running. */
+        onlyLoaded: Boolean = false
     ): Result<NearbyStationsResult>
 }
 
@@ -123,6 +128,7 @@ class FuelRepositoryImpl(
             download?.response?.cancel()
             download = null
             diskCache?.clear()
+            latest = null
             cachedStations = emptyList()
             lastFetchTimestamp = 0L
             officialDate = null
@@ -144,8 +150,17 @@ class FuelRepositoryImpl(
         val stations: List<GasStation>, val savedAt: Long,
         val officialDate: String?, @StringRes val warning: Int?, val refreshRequired: Boolean = false,
         /** By station, only for the prices that are not from [savedAt]. */
-        val priceTimes: Map<String, Map<FuelType, Long>> = emptyMap()
-    )
+        val priceTimes: Map<String, Map<FuelType, Long>> = emptyMap(),
+        /** The provinces and fuels it has, if they come from the website alone. Null for the whole country. */
+        val coverage: Set<Pair<String, FuelType>>? = null
+    ) {
+        fun covers(latitude: Double, longitude: Double, radiusKm: Double, fuels: Set<FuelType>): Boolean =
+            coverage == null || ProvinceGrid.provincesNear(latitude, longitude, radiusKm)
+                .all { province -> fuels.all { province to it in coverage } }
+    }
+
+    /** What the last query used. Read without [cacheMutex], which is held while a list downloads. */
+    @Volatile private var latest: LoadedStations? = null
 
     private class BackupPrices(val fetchedAt: Long, val results: List<GeoportalResult>)
     private val backup = ConcurrentHashMap<Pair<String, FuelType>, BackupPrices>()
@@ -167,6 +182,14 @@ class FuelRepositoryImpl(
     private suspend fun loadStations(
         forceRefresh: Boolean, latitude: Double, longitude: Double, radiusKm: Double, selectedFuels: Set<FuelType>
     ): LoadedStations = cacheMutex.withLock {
+        findStations(forceRefresh, latitude, longitude, radiusKm, selectedFuels)
+            .also { if (radiusKm <= AREA_LIMIT_KM) latest = it }
+    }
+
+    /** Call with [cacheMutex] held. */
+    private suspend fun findStations(
+        forceRefresh: Boolean, latitude: Double, longitude: Double, radiusKm: Double, selectedFuels: Set<FuelType>
+    ): LoadedStations {
         readBackup()
         val saved = try {
             loadOpenData(forceRefresh)
@@ -174,7 +197,7 @@ class FuelRepositoryImpl(
             throw e
         } catch (e: Exception) {
             lastError = e
-            return@withLock fallBack(null, forceRefresh, latitude, longitude, radiusKm, selectedFuels) ?: throw e
+            return fallBack(null, forceRefresh, latitude, longitude, radiusKm, selectedFuels) ?: throw e
         }
         val failed = saved.warning == R.string.prices_ministry_empty ||
             saved.warning == R.string.prices_ministry_incomplete ||
@@ -182,7 +205,7 @@ class FuelRepositoryImpl(
         // A long national list can still lack half the stations of one area, wherever it was saved.
         // Choosing a town asks for the whole country at once: that is not an area to check.
         val hole = hasHole(saved.stations, latitude, longitude, radiusKm)
-        when {
+        return when {
             // Just opened: the website's saved prices may be newer than the saved national list.
             saved.refreshRequired ->
                 fromWebsite(askWebsite(latitude, longitude, radiusKm, selectedFuels, onlySaved = true))
@@ -247,7 +270,8 @@ class FuelRepositoryImpl(
         val added = sold.flatMap { it.third.values }.mapNotNull { it.station }.distinctBy { it.id }
             .filter { it.id !in knownIds }.mapNotNull { it.toDomain(emptyMap()) }
         return LoadedStations((known + added).map(::merge), base?.savedAt ?: newer.minOf { it.second.fetchedAt },
-            base?.officialDate, R.string.prices_partly_from_geoportal, priceTimes = times)
+            base?.officialDate, R.string.prices_partly_from_geoportal, priceTimes = times,
+            coverage = if (base == null) newer.mapTo(HashSet()) { it.first } else base.coverage)
     }
 
     private val madrid = TimeZone.getTimeZone("Europe/Madrid")
@@ -362,12 +386,12 @@ class FuelRepositoryImpl(
         if (stations.isEmpty()) return null
         val fetchedAt = entries.minOf { it.second.fetchedAt }
         return LoadedStations(stations, fetchedAt, null,
-            if (currentTime - fetchedAt < 300_000L) R.string.prices_from_geoportal else R.string.prices_from_geoportal_saved)
+            if (currentTime - fetchedAt < 300_000L) R.string.prices_from_geoportal else R.string.prices_from_geoportal_saved,
+            coverage = answers.keys)
     }
 
     private suspend fun loadOpenData(forceRefresh: Boolean): LoadedStations {
         val currentTime = now()
-        var restoredFromDisk = false
         if (!cacheRead) {
             diskCache?.read()?.takeIf { it.savedAt <= currentTime + 60_000L }?.let { snapshot ->
                 val stations = snapshot.response.stations.orEmpty().mapNotNull { it.toDomain() }
@@ -375,14 +399,14 @@ class FuelRepositoryImpl(
                     cachedStations = stations
                     lastFetchTimestamp = snapshot.savedAt
                     officialDate = snapshot.response.date
-                    restoredFromDisk = true
                 }
             }
             cacheRead = true
         }
         val stale = currentTime - lastFetchTimestamp >= cacheDurationMillis
-        if (restoredFromDisk && stale && !forceRefresh) {
-            // Render saved prices immediately, even if the next network request times out.
+        if (cachedStations.isNotEmpty() && lastAttempt == null && stale && !forceRefresh) {
+            // Render saved prices immediately, even if the next network request times out. Not only for the
+            // query that read them: on opening, another one replaces it before its answer is shown.
             return LoadedStations(cachedStations, lastFetchTimestamp, officialDate,
                 R.string.prices_showing_saved_while_updating, refreshRequired = true)
         }
@@ -442,10 +466,13 @@ class FuelRepositoryImpl(
         onlyFavorites: Boolean,
         favoriteIds: Set<String>,
         forceRefresh: Boolean,
-        comparisonFuel: FuelType?
+        comparisonFuel: FuelType?,
+        onlyLoaded: Boolean
     ): Result<NearbyStationsResult> = withContext(Dispatchers.IO) {
         try {
-            val loaded = loadStations(forceRefresh, userLat, userLon, radiusKm, selectedFuels)
+            val loaded = if (onlyLoaded) {
+                latest?.takeIf { it.covers(userLat, userLon, radiusKm, selectedFuels) } ?: throw NotLoadedYetException()
+            } else loadStations(forceRefresh, userLat, userLon, radiusKm, selectedFuels)
 
             val radiusMeters = radiusKm * 1000.0
             val normalizedQuery = searchQuery.trim().lowercase()

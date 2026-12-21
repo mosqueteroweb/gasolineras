@@ -65,8 +65,6 @@
     <string name="legend_cheapest">Cheapest</string>
     <string name="legend_cheapest_desc">Lowest price in the selected area</string>
     <string name="legend_close">Close legend</string>
-    <string name="legend_glp">With LPG (Autogas)</string>
-    <string name="legend_glp_desc">Sells LPG Autogas</string>
     <string name="legend_nearest">Nearest</string>
     <string name="legend_nearest_desc">Closest to your GPS location</string>
     <string name="legend_radius">Active radius (%1$d km)</string>
@@ -121,8 +119,8 @@
     <string name="prices_clear_failed">The saved prices couldn\'t be cleared.</string>
     <string name="prices_cleared">Prices cleared. Tap Retry to fetch them again.</string>
     <string name="prices_load_failed">Prices couldn\'t be loaded. Check your connection and try again.</string>
-    <string name="prices_showing_saved_while_updating">Showing saved prices while trying to update them.</string>
-    <string name="prices_update_failed_showing_saved">Prices couldn\'t be updated. Showing saved prices.</string>
+    <string name="prices_showing_saved_while_updating">Updating… Saved prices meanwhile.</string>
+    <string name="prices_update_failed_showing_saved">Couldn\'t update. These are the saved prices.</string>
     <string name="prices_updated_not_saved">Prices updated, but they couldn\'t be saved for offline use.</string>
     <string name="radius_a11y">Search radius: %1$d km. Change radius</string>
     <string name="radius_label">Radius:</string>
@@ -185,13 +183,13 @@
     <string name="view_map">Show map</string>
     <string name="outside_spain">Gass only covers petrol stations in Spain. The nearest one is %1$s away.</string>
     <string name="outside_spain_hint">Gass only covers petrol stations in Spain (mainland, Balearic and Canary Islands, Ceuta and Melilla).</string>
-    <string name="prices_ministry_empty">The Ministry is renewing its prices and is not giving any right now. Saved prices are shown; Gass keeps trying on its own.</string>
+    <string name="prices_ministry_empty">The Ministry is renewing its prices. These are the saved ones.</string>
     <string name="prices_ministry_empty_no_saved">The Ministry is renewing its prices and is not giving any right now. Gass keeps trying on its own.</string>
-    <string name="prices_from_geoportal">The Ministry\'s price service is failing. These prices come from its website, Geoportal.</string>
-    <string name="prices_ministry_incomplete">The Ministry is giving an incomplete list. Some stations or recent prices may be missing.</string>
-    <string name="prices_from_past_day">The Ministry is not giving today\'s prices. These come from its last complete list and show their date.</string>
-    <string name="prices_partly_from_geoportal">The Ministry and its website are only partly answering. Prices that are not from today show their date.</string>
+    <string name="prices_from_geoportal">The Ministry\'s service is failing. Prices from its website, Geoportal.</string>
+    <string name="prices_ministry_incomplete">Incomplete list from the Ministry: some stations may be missing.</string>
+    <string name="prices_from_past_day">No prices for today from the Ministry. These are the latest, with their date.</string>
+    <string name="prices_partly_from_geoportal">The Ministry is partly answering. Prices from another day show their date.</string>
     <string name="price_day_spoken">%1$s, price from %2$s</string>
     <string name="price_today">today</string>
-    <string name="prices_from_geoportal_saved">Prices could not be updated. The last ones saved from Geoportal are shown.</string>
+    <string name="prices_from_geoportal_saved">No new prices. These are the latest from Geoportal.</string>
 </resources>

@@ -19,6 +19,7 @@ import com.gasolineras.app.data.location.LocationClient
 import com.gasolineras.app.data.location.UserLocation
 import com.gasolineras.app.data.repository.FuelRepository
 import com.gasolineras.app.data.repository.MinistryEmptyException
+import com.gasolineras.app.data.repository.NearbyStationsResult
 import com.gasolineras.app.data.repository.FuelRepositoryImpl
 import com.gasolineras.app.domain.model.FuelType
 import com.gasolineras.app.domain.model.GasStation
@@ -411,39 +412,38 @@ class HomeViewModel @JvmOverloads constructor(
             isRefreshing = refreshing,
             errorMessage = null
         ) }
+        suspend fun query(onlyLoaded: Boolean) = repository.getNearbyStations(
+            userLat = currentState.userLocation.latitude,
+            userLon = currentState.userLocation.longitude,
+            radiusKm = currentState.selectedRadiusKm,
+            selectedFuels = currentState.selectedFuels,
+            sortOption = currentState.selectedSort,
+            searchQuery = currentState.searchQuery,
+            onlyFavorites = currentState.onlyFavorites,
+            favoriteIds = currentState.favoriteIds,
+            forceRefresh = refreshing && !onlyLoaded,
+            comparisonFuel = currentState.comparisonFuel,
+            onlyLoaded = onlyLoaded
+        )
         fetchJob = viewModelScope.launch {
-            val result = repository.getNearbyStations(
-                userLat = currentState.userLocation.latitude,
-                userLon = currentState.userLocation.longitude,
-                radiusKm = currentState.selectedRadiusKm,
-                selectedFuels = currentState.selectedFuels,
-                sortOption = currentState.selectedSort,
-                searchQuery = currentState.searchQuery,
-                onlyFavorites = currentState.onlyFavorites,
-                favoriteIds = currentState.favoriteIds,
-                forceRefresh = refreshing,
-                comparisonFuel = currentState.comparisonFuel
-            )
+            // The new filter or place is applied to the prices already here while others download.
+            val meanwhile = launch {
+                delay(LOADED_ANSWER_DELAY_MS)
+                val data = query(onlyLoaded = true).getOrNull() ?: return@launch
+                if (revision == fetchRevision) _uiState.update { it.showing(data) }
+            }
+            val result = query(onlyLoaded = false)
+            meanwhile.cancel()
             // A slow response for an earlier location/filter may never replace the latest query.
             if (revision != fetchRevision) return@launch
             result.fold(
                 onSuccess = { data ->
-                    _uiState.update { it.copy(
+                    _uiState.update { it.showing(data).copy(
                         isLoading = false,
                         isRefreshing = false,
-                        stations = data.stations,
-                        mapStations = data.mapStations,
-                        minPrice = data.minPrice,
-                        maxPrice = data.maxPrice,
-                        averagePrice = data.averagePrice,
-                        minPricePerFuel = data.minPricePerFuel,
-                        savedAtMillis = data.savedAtMillis,
-                        officialDate = data.officialDate,
                         dataWarning = data.warningRes,
-                        errorMessage = null,
-                        nearestStationMetersOutsideSpain = data.nearestStationMeters
-                            ?.takeIf { d -> d > OUTSIDE_SPAIN_METERS }
-                ) }
+                        errorMessage = null
+                    ) }
                     if (data.refreshRequired) fetchStations(forceRefresh = true)
                     onMinistryAnswer(
                         empty = data.warningRes == R.string.prices_ministry_empty,
@@ -465,6 +465,18 @@ class HomeViewModel @JvmOverloads constructor(
             )
         }
     }
+
+    private fun HomeUiState.showing(data: NearbyStationsResult) = copy(
+        stations = data.stations,
+        mapStations = data.mapStations,
+        minPrice = data.minPrice,
+        maxPrice = data.maxPrice,
+        averagePrice = data.averagePrice,
+        minPricePerFuel = data.minPricePerFuel,
+        savedAtMillis = data.savedAtMillis,
+        officialDate = data.officialDate,
+        nearestStationMetersOutsideSpain = data.nearestStationMeters?.takeIf { it > OUTSIDE_SPAIN_METERS }
+    )
 
     /**
      * An empty answer is tiny, so asking again until the prices return is cheap. An incomplete one
@@ -534,6 +546,9 @@ class HomeViewModel @JvmOverloads constructor(
     private companion object {
         /** Farther than this from every Spanish station, the user is told Gass only covers Spain. */
         const val OUTSIDE_SPAIN_METERS = 50_000.0
+
+        /** Most queries end before this, and then the answer from memory is not needed. */
+        const val LOADED_ANSWER_DELAY_MS = 150L
 
         /** Twenty minutes at one try every 30 seconds; from then on, one every two minutes. */
         const val QUICK_MINISTRY_RETRIES = 40

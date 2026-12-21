@@ -252,13 +252,8 @@ fun StationCard(
                         val datedValue = if (oldDay != null) stringResource(R.string.price_day_spoken, spokenValue, oldDay) else spokenValue
                         val spoken = if (cheapestForFuels.contains(fuel))
                             stringResource(R.string.price_cheapest_suffix, datedValue) else datedValue
-                        val isGLP = fuel == FuelType.GLP
                         val isCheapestThisFuel = cheapestForFuels.contains(fuel)
-                        val highlight = when {
-                            isCheapestThisFuel -> cheapestHighlight()
-                            isGLP -> glpHighlight()
-                            else -> null
-                        }
+                        val highlight = if (isCheapestThisFuel) cheapestHighlight() else null
 
                         Surface(
                             shape = RoundedCornerShape(8.dp),
@@ -270,11 +265,7 @@ fun StationCard(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 BasicText(
-                                    text = when {
-                                        isCheapestThisFuel -> "🏆 $label"
-                                        isGLP -> "🟢 $label"
-                                        else -> label
-                                    },
+                                    text = if (isCheapestThisFuel) "🏆 $label" else label,
                                     style = TextStyle(
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,

@@ -90,6 +90,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_CERTIFICATE: 68a1531afbc6de0f84ac61eaf990579a4f867c261e168a53579abd09214f3774
         run: |
           set -euo pipefail
           umask 077
@@ -104,7 +105,10 @@ jobs:
           git diff --exit-code -- gradle/verification-metadata.xml
           signer_path="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)"
           aapt_path="$(dirname "$signer_path")/aapt"
-          "$signer_path" verify --verbose app/build/outputs/apk/release/gasolineras.apk
+          "$signer_path" verify --verbose --print-certs app/build/outputs/apk/release/gasolineras.apk | tee /tmp/gass-signature.txt
+          # Another certificate would leave every installed copy unable to update.
+          grep -Fxq "Signer #1 certificate SHA-256 digest: $RELEASE_CERTIFICATE" /tmp/gass-signature.txt
+          test "$(grep -c 'certificate SHA-256 digest' /tmp/gass-signature.txt)" = 1
           "$aapt_path" dump badging app/build/outputs/apk/release/gasolineras.apk > /tmp/gass-badging.txt
           python3 - <<'PYTHON'
           import os,pathlib,re
