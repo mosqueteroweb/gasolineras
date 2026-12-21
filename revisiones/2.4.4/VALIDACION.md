@@ -1,6 +1,8 @@
-# Gass 2.4.3 — validación
+# Gass 2.4.4 — validación
 
-Fecha: 22 de diciembre de 2026. Autor público: Mosqueteroweb. Versión Android: 2.4.3 / código 48.
+Fecha: 22 de diciembre de 2026. Autor público: Mosqueteroweb. Versión Android: 2.4.4 / código 49.
+
+La 2.4.3 (código 48) tenía el mismo contenido y no se publicó: su comprobación del certificado no reconocía el texto de la versión de `apksigner` que usa GitHub y detuvo la firma. Las pruebas de la aplicación se hicieron con ese código; aquí solo cambian la versión y esa comprobación.
 
 ## Cambios
 
@@ -13,10 +15,10 @@ Fecha: 22 de diciembre de 2026. Autor público: Mosqueteroweb. Versión Android:
 
 ## Comprobación
 
-- Emulador Android 16 con la descarga frenada: al quitar dos carburantes, la 2.4.2 tardó unos 25 segundos en cambiar la lista; la 2.4.3 la cambia al momento.
+- Emulador Android 16 con la descarga frenada: al quitar dos carburantes, la 2.4.2 tardó unos 25 segundos en cambiar la lista; esta versión la cambia al momento.
 - Arranque con precios guardados y descarga frenada: se muestran en 3 a 9 segundos.
 - El Ministerio volvía a dar la lista completa: 11.569 estaciones y ninguna zona con hueco según la regla de la aplicación.
-- El paso del certificado acepta el APK oficial 2.4.2 y rechaza uno de depuración.
+- El paso del certificado acepta el APK oficial 2.4.2 y rechaza uno de depuración, y reconoce los dos formatos de `apksigner`.
 - 71 pruebas unitarias (tres nuevas), 24 instrumentadas (una nueva), lint sin errores y 17 pruebas del publicador.
 
 ## Límites

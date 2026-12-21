@@ -107,8 +107,8 @@ jobs:
           aapt_path="$(dirname "$signer_path")/aapt"
           "$signer_path" verify --verbose --print-certs app/build/outputs/apk/release/gasolineras.apk | tee /tmp/gass-signature.txt
           # Another certificate would leave every installed copy unable to update.
-          grep -Fxq "Signer #1 certificate SHA-256 digest: $RELEASE_CERTIFICATE" /tmp/gass-signature.txt
-          test "$(grep -c 'certificate SHA-256 digest' /tmp/gass-signature.txt)" = 1
+          # apksigner words the signer differently in each version, so only the digests are compared.
+          test "$(sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' /tmp/gass-signature.txt | sort -u)" = "$RELEASE_CERTIFICATE"
           "$aapt_path" dump badging app/build/outputs/apk/release/gasolineras.apk > /tmp/gass-badging.txt
           python3 - <<'PYTHON'
           import os,pathlib,re

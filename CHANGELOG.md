@@ -1,8 +1,8 @@
 # Historial de cambios
 
-## 2.4.3 — 22 de diciembre de 2026
+## 2.4.4 — 22 de diciembre de 2026
 
-**Autor público: Mosqueteroweb.** Los filtros, el radio y los cambios de posición se aplican al momento a los precios ya cargados, sin esperar a que termine la descarga. Al abrir, los precios guardados se muestran siempre mientras llegan los nuevos. El verde queda reservado para la más barata, los avisos son más cortos y la leyenda del mapa coincide con sus marcadores. La publicación comprueba el certificado de firma. Versión Android 2.4.3 / código 48. [Validación](revisiones/2.4.3/VALIDACION.md).
+**Autor público: Mosqueteroweb.** Los filtros, el radio y los cambios de posición se aplican al momento a los precios ya cargados, sin esperar a que termine la descarga. Al abrir, los precios guardados se muestran siempre mientras llegan los nuevos. El verde queda reservado para la más barata, los avisos son más cortos y la leyenda del mapa coincide con sus marcadores. La publicación comprueba el certificado de firma. La 2.4.3 no llegó a publicarse: su paso de firma no reconocía el formato nuevo de la herramienta. Versión Android 2.4.4 / código 49. [Validación](revisiones/2.4.4/VALIDACION.md).
 
 ## 2.4.2 — 20 de diciembre de 2026
 
