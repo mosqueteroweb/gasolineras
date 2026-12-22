@@ -85,7 +85,7 @@
     <string name="list_show_all">Ver todas las gasolineras</string>
     <string name="locality_field">Municipio o provincia</string>
     <string name="locality_hint">Referencia aproximada de una gasolinera del municipio. No es una ubicación GPS.</string>
-    <string name="locality_no_match">Sin coincidencias. Necesitas una consulta de precios guardada o conexión.</string>
+    <string name="locality_no_match">Ningún municipio con gasolinera coincide.</string>
     <string name="location_tracking_failed">No se puede seguir tu ubicación.</string>
     <string name="location_unavailable">No se ha podido obtener tu ubicación. Se conserva la última posición disponible.</string>
     <string name="map_a11y">Mapa de gasolineras. La misma información está disponible en Ver lista.</string>
@@ -145,7 +145,7 @@
     <string name="settings_max_three">Máximo 3 carburantes en pantalla para asegurar la legibilidad</string>
     <string name="settings_no_changes">Sin cambios pendientes</string>
     <string name="settings_offline_note">Se conserva la última consulta válida para usarla sin conexión. La recarga solo la sustituye si termina correctamente.</string>
-    <string name="settings_privacy">Privacidad: la última posición caduca a las 24 horas y se descarta al volver a abrir la app. El Ministerio recibe una consulta nacional sin tus coordenadas; si su servicio falla, su web (Geoportal) recibe las provincias de tu alrededor y tus carburantes. OpenStreetMap recibe las zonas del mapa; al abrir navegación se envía el destino a la aplicación elegida.</string>
+    <string name="settings_privacy">Privacidad: la última posición caduca a las 24 horas y se descarta al volver a abrir la app. El Ministerio recibe las provincias que hay dentro de tu radio, nunca tus coordenadas; si su servicio falla, su web (Geoportal) recibe también tus carburantes. OpenStreetMap recibe las zonas del mapa; al abrir navegación se envía el destino a la aplicación elegida.</string>
     <string name="settings_refresh_prices">Actualizar precios\ndel Ministerio</string>
     <string name="settings_remember_location">Recordar última ubicación (24 h)</string>
     <string name="settings_save">Guardar preferencias</string>
@@ -188,6 +188,7 @@
     <string name="prices_ministry_empty_no_saved">El Ministerio está renovando los precios y ahora no los da. Gass lo sigue intentando solo.</string>
     <string name="prices_from_geoportal">Falla el servicio del Ministerio. Precios de su web, el Geoportal.</string>
     <string name="prices_ministry_incomplete">Lista del Ministerio incompleta: pueden faltar gasolineras.</string>
+    <string name="prices_area_missing">No han llegado los precios de parte de la zona: pueden faltar gasolineras.</string>
     <string name="prices_from_past_day">El Ministerio no da los precios de hoy. Son los últimos, con su fecha.</string>
     <string name="prices_partly_from_geoportal">El Ministerio responde a medias. Los precios de otro día llevan fecha.</string>
     <string name="price_day_spoken">%1$s, precio del %2$s</string>

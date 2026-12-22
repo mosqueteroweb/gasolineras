@@ -60,6 +60,7 @@ class HomeViewModelRegressionTest {
     private class FakeRepository : FuelRepository {
         var latestLatitude = 0.0
         var calls = 0
+        var failing = false
         var load: suspend (Double) -> NearbyStationsResult = { radius ->
             NearbyStationsResult(emptyList(), emptyList(), null, null, null,
                 emptyMap(), radius.toInt(), savedAtMillis = 1000L)
@@ -68,6 +69,7 @@ class HomeViewModelRegressionTest {
         override suspend fun getNearbyStations(userLat: Double, userLon: Double, radiusKm: Double,
             selectedFuels: Set<FuelType>, sortOption: SortOption, searchQuery: String,
             onlyFavorites: Boolean, favoriteIds: Set<String>, forceRefresh: Boolean, comparisonFuel: FuelType?, onlyLoaded: Boolean): Result<NearbyStationsResult> {
+            if (failing) return Result.failure(java.io.IOException("offline"))
             if (onlyLoaded) return loaded(radiusKm)?.let { Result.success(it) } ?: Result.failure(java.io.IOException("not loaded"))
             calls++
             latestLatitude = userLat
@@ -234,15 +236,33 @@ class HomeViewModelRegressionTest {
         main { assertTrue(vm.uiState.value.userLocation.isDefaultLocation) }
     }
 
-    @Test fun municipalityReferenceAvoidsAnArbitraryPeripheralFirstStation() {
-        fun station(id: String, latitude: Double) = com.gasolineras.app.domain.model.GasStation(
-            id, "Test", "Calle", "50001", "Zaragoza", "ZARAGOZA", "24H", latitude, -0.9, emptyMap())
-        val stations = listOf(station("periphery", 41.9), station("center", 41.61), station("near", 41.6))
-        repo.load = { NearbyStationsResult(stations, stations, null, null, null, emptyMap(), 3, savedAtMillis = 1000L) }
+    @Test fun aPlaceWithoutPricesDoesNotKeepTheStationsOfThePreviousOne() {
+        val station = com.gasolineras.app.domain.model.GasStation("1", "Test", "Calle", "28001", "Madrid", "MADRID",
+            "24H", madrid.latitude, madrid.longitude, emptyMap())
+        repo.load = { NearbyStationsResult(listOf(station), listOf(station), 1.0, null, null, emptyMap(), 1, savedAtMillis = 1000L) }
         create()
-        main { vm.loadLocalities() }
-        await { !vm.uiState.value.isLoadingLocalities && vm.uiState.value.localityChoices.isNotEmpty() }
-        main { assertEquals("center", vm.uiState.value.localityChoices.single().id) }
+        await { vm.uiState.value.stations.size == 1 }
+        main { repo.failing = true; vm.useManualLocation(barcelona.latitude, barcelona.longitude, "Barcelona") }
+        await { vm.uiState.value.errorMessage != null }
+        main {
+            assertTrue(vm.uiState.value.stations.isEmpty() && vm.uiState.value.mapStations.isEmpty())
+            assertFalse(vm.uiState.value.isLoading)
+        }
+        main { repo.failing = false; vm.onRefresh() }
+        await { vm.uiState.value.stations.size == 1 && vm.uiState.value.errorMessage == null }
+    }
+
+    @Test fun townsAreAvailableWithoutAskingForAnyPrice() {
+        create()
+        await { vm.uiState.value.savedAtMillis == 1000L }
+        val calls = repo.calls
+        main { vm.loadTowns() }
+        await { vm.uiState.value.towns.isNotEmpty() }
+        main {
+            val zaragoza = vm.uiState.value.towns.single { it.name == "Zaragoza" }
+            assertEquals(41.65, zaragoza.latitude, 0.1)
+            assertEquals(calls, repo.calls)
+        }
     }
 
     @Test fun failedGpsAfterManualSearchUsesLastGpsInsteadOfRelabellingManualCoordinates() {

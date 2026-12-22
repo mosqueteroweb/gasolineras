@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2.5.0 — 22 de diciembre de 2026
+
+**Autor público: Mosqueteroweb.** Gass descarga solo las provincias que hay dentro del radio de búsqueda, y no la lista de toda España: con 10 km, unos 0,4 MB de media en lugar de 12,3. El Ministerio pasa a saber qué provincias se consultan, nunca las coordenadas; está en la [política de privacidad](PRIVACY.md). Cada provincia se guarda por separado, así que sin conexión se ven las ya consultadas. «Elegir municipio» funciona sin descargar nada. Si no llegan los precios de una provincia, se muestran las demás y se avisa. Versión Android 2.5.0 / código 50. [Validación](revisiones/2.5.0/VALIDACION.md).
+
 ## 2.4.4 — 22 de diciembre de 2026
 
 **Autor público: Mosqueteroweb.** Los filtros, el radio y los cambios de posición se aplican al momento a los precios ya cargados, sin esperar a que termine la descarga. Al abrir, los precios guardados se muestran siempre mientras llegan los nuevos. El verde queda reservado para la más barata, los avisos son más cortos y la leyenda del mapa coincide con sus marcadores. La publicación comprueba el certificado de firma. La 2.4.3 no llegó a publicarse: su paso de firma no reconocía el formato nuevo de la herramienta. Versión Android 2.4.4 / código 49. [Validación](revisiones/2.4.4/VALIDACION.md).

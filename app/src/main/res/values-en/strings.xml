@@ -84,7 +84,7 @@
     <string name="list_show_all">Show all stations</string>
     <string name="locality_field">Town or province</string>
     <string name="locality_hint">Approximate reference from a station in that town. Not a GPS location.</string>
-    <string name="locality_no_match">No matches. You need saved prices or a connection.</string>
+    <string name="locality_no_match">No town with a petrol station matches.</string>
     <string name="location_tracking_failed">Your location can\'t be followed.</string>
     <string name="location_unavailable">Your location couldn\'t be found. The last known position is kept.</string>
     <string name="map_a11y">Map of petrol stations. The same information is available in the list view.</string>
@@ -144,7 +144,7 @@
     <string name="settings_max_three">Up to 3 fuels on screen so it stays readable</string>
     <string name="settings_no_changes">No pending changes</string>
     <string name="settings_offline_note">The last valid fetch is kept for offline use. Reloading only replaces it if it succeeds.</string>
-    <string name="settings_privacy">Privacy: the last position expires after 24 hours and is discarded when the app is reopened. The Ministry receives a nationwide query without your coordinates; if its service fails, its website (Geoportal) receives the provinces around you and your fuels. OpenStreetMap receives the map areas; when you start navigation, the destination is sent to the app you chose.</string>
+    <string name="settings_privacy">Privacy: the last position expires after 24 hours and is discarded when the app is reopened. The Ministry receives the provinces within your radius, never your coordinates; if its service fails, its website (Geoportal) also receives your fuels. OpenStreetMap receives the map areas; when you start navigation, the destination is sent to the app you chose.</string>
     <string name="settings_refresh_prices">Update prices\nfrom the Ministry</string>
     <string name="settings_remember_location">Remember last location (24 h)</string>
     <string name="settings_save">Save preferences</string>
@@ -187,6 +187,7 @@
     <string name="prices_ministry_empty_no_saved">The Ministry is renewing its prices and is not giving any right now. Gass keeps trying on its own.</string>
     <string name="prices_from_geoportal">The Ministry\'s service is failing. Prices from its website, Geoportal.</string>
     <string name="prices_ministry_incomplete">Incomplete list from the Ministry: some stations may be missing.</string>
+    <string name="prices_area_missing">The prices for part of the area haven\'t arrived: some stations may be missing.</string>
     <string name="prices_from_past_day">No prices for today from the Ministry. These are the latest, with their date.</string>
     <string name="prices_partly_from_geoportal">The Ministry is partly answering. Prices from another day show their date.</string>
     <string name="price_day_spoken">%1$s, price from %2$s</string>

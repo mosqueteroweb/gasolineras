@@ -2,6 +2,7 @@ package com.gasolineras.app.ui.home
 
 import com.gasolineras.app.R
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -9,7 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.gasolineras.app.data.local.FavoritesManager
 import com.gasolineras.app.data.local.LastLocationStore
 import com.gasolineras.app.data.local.GeoportalCache
-import com.gasolineras.app.data.local.StationCache
+import com.gasolineras.app.data.local.ProvinceCache
+import com.gasolineras.app.data.local.TownList
 import com.gasolineras.app.data.location.LocationProvider
 import com.gasolineras.app.domain.util.DistanceCalculator
 import java.io.File
@@ -26,6 +28,7 @@ import com.gasolineras.app.domain.model.GasStation
 import com.gasolineras.app.domain.model.SortOption
 import com.gasolineras.app.data.local.UserPreferencesManager
 import com.gasolineras.app.data.api.ApiClient
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A pause shorter than this (a fold, unfold or rotation) keeps the current location. */
 private const val BRIEF_PAUSE_MS = 60_000L
@@ -40,12 +44,11 @@ private const val BRIEF_PAUSE_MS = 60_000L
 class HomeViewModel @JvmOverloads constructor(
     application: Application,
     private val repository: FuelRepository = FuelRepositoryImpl(
-        diskCache = StationCache(File(application.filesDir, "stations-v1.json")),
+        diskCache = ProvinceCache(File(application.filesDir, "provinces-v1"), national = File(application.filesDir, "stations-v1.json")),
         geoportal = ApiClient.geoportalApi,
         geoportalCache = GeoportalCache(File(application.filesDir, "geoportal-v1.json")),
         visibleFuels = UserPreferencesManager(application)::getVisibleFuels,
-        minimumStations = 9_000, // Spain has some 11,500.
-        checkArea = true,
+        checkLists = true,
         history = ApiClient.fuelHistoryService
     ),
     private val locationClient: LocationProvider = LocationClient(application)
@@ -84,7 +87,6 @@ class HomeViewModel @JvmOverloads constructor(
     private var trackingJob: Job? = null
     private var foreground = false
     private var backgrounded = false
-    private var localityJob: Job? = null
     private var refreshOnResume = false
     private var backgroundedAt = 0L
 
@@ -133,8 +135,7 @@ class HomeViewModel @JvmOverloads constructor(
         fetchRevision++
         fetchJob?.cancel()
         searchDebounceJob?.cancel()
-        localityJob?.cancel()
-        _uiState.update { it.copy(isLoading = false, isRefreshing = false, isLoadingLocalities = false) }
+        _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
         trackingJob?.cancel()
         locationRevision++
         locationJob?.cancel()
@@ -235,20 +236,14 @@ class HomeViewModel @JvmOverloads constructor(
         fetchStations(false)
     }
 
-    fun loadLocalities() {
-        if (backgrounded) return
-        localityJob?.cancel()
-        _uiState.update { it.copy(isLoadingLocalities = true) }
-        localityJob = viewModelScope.launch {
-            val result = repository.getNearbyStations(40.0, -3.0, 20_050.0,
-                emptySet(), SortOption.NEAREST)
-            _uiState.update { state -> state.copy(isLoadingLocalities = false,
-                localityChoices = result.getOrNull()?.stations.orEmpty()
-                    .groupBy { "${it.municipality}/${it.province}" }.values.map { stations ->
-                        val lat = stations.map { it.latitude }.sorted()[stations.size / 2]
-                        val lon = stations.map { it.longitude }.sorted()[stations.size / 2]
-                        stations.minByOrNull { DistanceCalculator.calculateDistanceMeters(lat, lon, it.latitude, it.longitude) }!!
-                    }.sortedBy { it.municipality }) }
+    /** The towns come with Gass: choosing one needs neither the stations of the whole country nor a connection. */
+    fun loadTowns() {
+        if (_uiState.value.towns.isNotEmpty()) return
+        viewModelScope.launch {
+            val towns = withContext(Dispatchers.IO) {
+                getApplication<Application>().resources.openRawResource(R.raw.towns).use(TownList::read)
+            }
+            _uiState.update { it.copy(towns = towns) }
         }
     }
 
@@ -293,10 +288,7 @@ class HomeViewModel @JvmOverloads constructor(
                 fetchJob?.cancel()
                 viewModelScope.launch {
                     runCatching { repository.clearCache() }.onSuccess {
-                        _uiState.update { it.copy(stations = emptyList(), mapStations = emptyList(),
-                            savedAtMillis = 0L, officialDate = null, dataWarning = null,
-                            minPricePerFuel = emptyMap(), isLoading = false, isRefreshing = false,
-                            errorMessage = R.string.prices_cleared) }
+                        _uiState.update { it.withoutPrices(R.string.prices_cleared) }
                     }.onFailure { _uiState.update { it.copy(dataWarning = R.string.prices_clear_failed) } }
                 }
             }
@@ -450,21 +442,36 @@ class HomeViewModel @JvmOverloads constructor(
                         slowly = data.warningRes in setOf(R.string.prices_from_geoportal,
                             R.string.prices_from_geoportal_saved, R.string.prices_ministry_incomplete),
                         missingPrices = data.warningRes in setOf(R.string.prices_from_past_day,
-                            R.string.prices_partly_from_geoportal)
+                            R.string.prices_partly_from_geoportal, R.string.prices_area_missing)
                     )
                 },
                 onFailure = { error ->
                     val empty = error is MinistryEmptyException
-                    _uiState.update { it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        errorMessage = if (empty) R.string.prices_ministry_empty_no_saved else R.string.prices_load_failed
+                    // The stations of the previous place would pass for the ones of this one.
+                    _uiState.update { it.withoutPrices(
+                        if (empty) R.string.prices_ministry_empty_no_saved else R.string.prices_load_failed
                     ) }
-                    onMinistryAnswer(empty)
+                    onMinistryAnswer(empty, missingPrices = !empty)
                 }
             )
         }
     }
+
+    private fun HomeUiState.withoutPrices(@StringRes message: Int) = copy(
+        stations = emptyList(),
+        mapStations = emptyList(),
+        minPrice = null,
+        maxPrice = null,
+        averagePrice = null,
+        minPricePerFuel = emptyMap(),
+        savedAtMillis = 0L,
+        officialDate = null,
+        dataWarning = null,
+        nearestStationMetersOutsideSpain = null,
+        isLoading = false,
+        isRefreshing = false,
+        errorMessage = message
+    )
 
     private fun HomeUiState.showing(data: NearbyStationsResult) = copy(
         stations = data.stations,
@@ -480,8 +487,8 @@ class HomeViewModel @JvmOverloads constructor(
 
     /**
      * An empty answer is tiny, so asking again until the prices return is cheap. An incomplete one
-     * takes several megabytes, so then, or with the backup already on screen, Gass waits ten minutes;
-     * five if some prices on screen are from another day.
+     * is not, so then, or with the backup already on screen, Gass waits ten minutes; five if some
+     * prices on screen are from another day, or some or all have not arrived.
      */
     private fun onMinistryAnswer(empty: Boolean, slowly: Boolean = false, missingPrices: Boolean = false) {
         if (!empty && !slowly && !missingPrices) {

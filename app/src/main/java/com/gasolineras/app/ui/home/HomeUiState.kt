@@ -5,6 +5,7 @@ import com.gasolineras.app.data.location.UserLocation
 import com.gasolineras.app.domain.model.FuelType
 import com.gasolineras.app.domain.model.GasStation
 import com.gasolineras.app.domain.model.SortOption
+import com.gasolineras.app.domain.model.Town
 
 data class HomeUiState(
     val isLoading: Boolean = false,
@@ -32,8 +33,7 @@ data class HomeUiState(
     val rememberLocation: Boolean = true,
     val comparisonFuel: FuelType = FuelType.GASOLEO_A,
     val manualLocationName: String? = null,
-    val localityChoices: List<GasStation> = emptyList(),
-    val isLoadingLocalities: Boolean = false,
+    val towns: List<Town> = emptyList(),
     val selectedRadiusKm: Double = 10.0,
     val selectedSort: SortOption = SortOption.CHEAPEST,
     val themeMode: String = "SYSTEM",

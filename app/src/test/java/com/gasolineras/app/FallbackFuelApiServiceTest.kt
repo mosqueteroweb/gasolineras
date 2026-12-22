@@ -28,7 +28,8 @@ class FallbackFuelApiServiceTest {
 
     private class FakeApi(private val block: suspend () -> FuelApiResponse) : FuelApiService {
         val calls = AtomicInteger()
-        override suspend fun getAllStations(): FuelApiResponse {
+        override suspend fun getStations(province: String): FuelApiResponse {
+            assertEquals("28", province)
             calls.incrementAndGet()
             return block()
         }
@@ -45,7 +46,7 @@ class FallbackFuelApiServiceTest {
         val primary = FakeApi { validResponse }
         val fallback = FakeApi { error("Fallback must not be called") }
 
-        val result = FallbackFuelApiService(listOf(primary, fallback)).getAllStations()
+        val result = FallbackFuelApiService(listOf(primary, fallback)).getStations("28")
 
         assertEquals(validResponse, result)
         assertEquals(1, primary.calls.get())
@@ -57,7 +58,7 @@ class FallbackFuelApiServiceTest {
         val primary = FakeApi { throw IOException("HTTP 503") }
         val fallback = FakeApi { validResponse }
 
-        val result = FallbackFuelApiService(listOf(primary, fallback)).getAllStations()
+        val result = FallbackFuelApiService(listOf(primary, fallback)).getStations("28")
 
         assertEquals(validResponse, result)
         assertEquals(1, primary.calls.get())
@@ -69,7 +70,7 @@ class FallbackFuelApiServiceTest {
         val primary = FakeApi { FuelApiResponse("05/12/2026 18:20:00", emptyList()) }
         val fallback = FakeApi { validResponse }
 
-        val result = FallbackFuelApiService(listOf(primary, fallback)).getAllStations()
+        val result = FallbackFuelApiService(listOf(primary, fallback)).getStations("28")
 
         assertEquals(validResponse, result)
         assertEquals(1, primary.calls.get())
@@ -83,7 +84,7 @@ class FallbackFuelApiServiceTest {
         val fallback = FakeApi { throw IOException("fallback failure") }
 
         try {
-            FallbackFuelApiService(listOf(primary, fallback)).getAllStations()
+            FallbackFuelApiService(listOf(primary, fallback)).getStations("28")
             fail("Expected primary error to be thrown")
         } catch (e: IOException) {
             assertSame(primaryError, e)
@@ -98,7 +99,7 @@ class FallbackFuelApiServiceTest {
         val fallback = FakeApi { validResponse }
 
         try {
-            FallbackFuelApiService(listOf(primary, fallback)).getAllStations()
+            FallbackFuelApiService(listOf(primary, fallback)).getStations("28")
             fail("Expected CancellationException")
         } catch (_: CancellationException) {
         }

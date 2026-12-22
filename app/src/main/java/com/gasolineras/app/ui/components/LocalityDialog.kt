@@ -18,8 +18,8 @@ fun LocalityDialog(state: HomeUiState, viewModel: HomeViewModel, onDismiss: () -
     var query by remember { mutableStateOf("") }
     fun normalized(value: String) = Normalizer.normalize(value, Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT)
-    val index = remember(state.localityChoices) {
-        state.localityChoices.map { Triple(it, normalized(it.municipality), normalized("${it.municipality} ${it.province}")) }
+    val index = remember(state.towns) {
+        state.towns.map { Triple(it, normalized(it.name), normalized("${it.name} ${it.province}")) }
     }
     val results = remember(query, index) {
         val text = normalized(query.trim())
@@ -32,15 +32,15 @@ fun LocalityDialog(state: HomeUiState, viewModel: HomeViewModel, onDismiss: () -
             Column {
                 Text(stringResource(R.string.locality_hint))
                 OutlinedTextField(value = query, onValueChange = { query = it.take(100) }, label = { Text(stringResource(R.string.locality_field)) }, singleLine = true)
-                if (state.isLoadingLocalities) CircularProgressIndicator()
+                if (state.towns.isEmpty()) CircularProgressIndicator()
                 LazyColumn(Modifier.heightIn(max = 280.dp)) {
-                    items(results, key = { "${it.municipality}/${it.province}" }) { station ->
+                    items(results, key = { "${it.name}/${it.province}" }) { town ->
                         TextButton(onClick = {
-                            viewModel.useManualLocation(station.latitude, station.longitude, "${station.municipality}, ${station.province}")
+                            viewModel.useManualLocation(town.latitude, town.longitude, "${town.name}, ${town.province}")
                             onDismiss()
-                        }) { Text("${station.municipality}, ${station.province}") }
+                        }) { Text("${town.name}, ${town.province}") }
                     }
-                    if (!state.isLoadingLocalities && query.isNotBlank() && results.isEmpty()) item { Text(stringResource(R.string.locality_no_match)) }
+                    if (state.towns.isNotEmpty() && query.isNotBlank() && results.isEmpty()) item { Text(stringResource(R.string.locality_no_match)) }
                 }
             }
         }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } })

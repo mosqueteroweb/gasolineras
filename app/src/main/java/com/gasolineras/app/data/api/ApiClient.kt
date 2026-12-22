@@ -21,12 +21,12 @@ internal class FallbackFuelApiService(
         require(services.isNotEmpty()) { "At least one FuelApiService is required" }
     }
 
-    override suspend fun getAllStations(): FuelApiResponse {
+    override suspend fun getStations(province: String): FuelApiResponse {
         var primaryError: Exception? = null
         var emptyResponse: FuelApiResponse? = null
         for (service in services) {
             try {
-                val response = service.getAllStations()
+                val response = service.getStations(province)
                 if (!response.stations.isNullOrEmpty()) return response
                 if (emptyResponse == null) emptyResponse = response
             } catch (e: CancellationException) {

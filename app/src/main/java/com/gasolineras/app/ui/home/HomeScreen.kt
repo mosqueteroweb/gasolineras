@@ -394,7 +394,7 @@ fun HomeScreen(
                                         DropdownMenuItem(
                                         text = { Text(stringResource(R.string.menu_choose_town)) },
                                         leadingIcon = { Icon(Icons.Default.LocationCity, contentDescription = null) },
-                                        onClick = { showOverflowMenu = false; showLocalities = true; viewModel.loadLocalities() }
+                                        onClick = { showOverflowMenu = false; showLocalities = true; viewModel.loadTowns() }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.menu_use_gps)) },

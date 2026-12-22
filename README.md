@@ -21,10 +21,11 @@ Aplicación Android nativa para encontrar las gasolineras cercanas y sus último
 - **Más barata o más cercana**: ordenación alternable y distintivo 🏆 para el precio mínimo de la zona.
 - **Filtros**: hasta 3 carburantes a la vez, radio de 3, 10, 25 o 100 km, búsqueda por marca, calle o municipio, y favoritas.
 - **Búsqueda por zona**: explora el mapa y busca alrededor del punto elegido.
-- **Funciona sin conexión** con la última consulta válida, indicando la fecha oficial y la de guardado.
+- **Gasta pocos datos**: descarga solo las provincias que hay dentro de tu radio, normalmente menos de 1 MB.
+- **Funciona sin conexión** en las provincias que ya has consultado, indicando la fecha oficial y la de guardado.
 - **Cómo llegar**: abre la gasolinera en la app de mapas o navegación del móvil.
 - **Español e inglés**: arranca en el idioma del móvil y se cambia con la bandera del menú ⋮.
-- **Privacidad**: la ubicación solo se usa en primer plano y tus coordenadas no salen del dispositivo para consultar precios. Si falla el servicio del Ministerio, su web (Geoportal) recibe solo las provincias de tu alrededor y tus carburantes. Los datos de la app no se incluyen en copias de seguridad ni en transferencias a otro móvil.
+- **Privacidad**: la ubicación solo se usa en primer plano y tus coordenadas no salen del dispositivo para consultar precios. El Ministerio recibe las provincias que hay dentro de tu radio; si falla su servicio, su web (Geoportal) recibe también tus carburantes ([política](PRIVACY.md)). Los datos de la app no se incluyen en copias de seguridad ni en transferencias a otro móvil.
 
 ## Instalación
 
@@ -56,4 +57,5 @@ Kotlin 2.2 · Jetpack Compose (Material 3) · MVVM con StateFlow y corrutinas ·
 
 - [CHANGELOG.md](CHANGELOG.md): historial de versiones.
 - [PUBLICACION.md](PUBLICACION.md): cómo se valida, firma y publica cada versión.
+- `scripts/update-provinces.py`: renueva los recuentos de gasolineras por zona y la lista de municipios.
 - [revisiones/](revisiones/): validación detallada de cada versión y documentos históricos.
